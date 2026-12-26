@@ -57,7 +57,7 @@ Apple chỉ làm iOS Simulator cho macOS. Bản Linux còn mới, gặp lỗi th
 
 - 📱 **Như cầm máy thật.** Hình trực tiếp, toàn màn hình. Chạm, vuốt, chụm hai ngón, xoay, khoá và gõ chữ trên máy ảo.
 - 🐞 **Khoanh bug trên màn hình.** Vẽ quanh chỗ lỗi rồi ghi chú. Báo cáo giữ ảnh cắt, toạ độ, log 2 phút gần nhất và file crash nếu có.
-- 🗂️ **Lịch sử bug.** Tìm lại các báo cáo cũ, theo dõi theo trạng thái Chưa sửa, Đang sửa, Đã sửa.
+- 🗂️ **Lịch sử bug.** Tìm, sửa và xoá các báo cáo cũ, theo dõi theo trạng thái Chưa sửa, Đang sửa, Đã sửa.
 - 🤖 **Sẵn sàng cho AI agent.** Có MCP server để Claude Code, Codex, Cursor và các agent khác đọc báo cáo rồi sửa.
 - 📏 **Đo.** Thước đo, mã màu, lưới 8 pt, khung hình/giây, CPU và RAM.
 - 🎥 **Ghi lại.** Chụp ảnh, quay video, log trực tiếp có bộ lọc.

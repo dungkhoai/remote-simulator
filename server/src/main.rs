@@ -183,6 +183,8 @@ fn routes(app: Arc<App>) -> Router {
         .route("/rs/bugs", get(api::bugs))
         .route("/rs/bugs/{id}", get(api::bug_item))
         .route("/rs/bugs/{id}/status", post(api::bug_status))
+        .route("/rs/bugs/{id}/edit", post(api::bug_edit))
+        .route("/rs/bugs/{id}/delete", post(api::bug_delete))
         .route("/rs/bugs/{id}/{file}", get(api::bug_image))
         .route("/rs/repair", post(api::repair))
         .route("/rs/keyboard", get(api::keyboard).post(api::set_keyboard))

@@ -174,6 +174,22 @@
         }
       }
     },
+    "Bug này đã đổi, hãy mở lại rồi sửa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This bug has changed. Open it again, then edit."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bug này đã đổi, hãy mở lại rồi sửa"
+          }
+        }
+      }
+    },
     "Bundle ID không hợp lệ": {
       "extractionState": "manual",
       "localizations": {
@@ -287,6 +303,38 @@
         }
       }
     },
+    "Báo cáo này không sửa được": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This report can’t be edited"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Báo cáo này không sửa được"
+          }
+        }
+      }
+    },
+    "Báo cáo, ảnh và log của bug sẽ bị xoá khỏi máy tính. Không khôi phục được.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The report, its images and log will be deleted from your computer. This can’t be undone."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Báo cáo, ảnh và log của bug sẽ bị xoá khỏi máy tính. Không khôi phục được."
+          }
+        }
+      }
+    },
     "Bấm không ăn": {
       "localizations": {
         "en": {
@@ -351,6 +399,22 @@
         }
       }
     },
+    "Bỏ các thay đổi?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard Your Changes?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bỏ các thay đổi?"
+          }
+        }
+      }
+    },
     "Bỏ các vùng đã khoanh?": {
       "localizations": {
         "en": {
@@ -363,6 +427,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bỏ các vùng đã khoanh?"
+          }
+        }
+      }
+    },
+    "Bỏ thay đổi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard Changes"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bỏ thay đổi"
           }
         }
       }
@@ -782,6 +862,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dừng quay"
+          }
+        }
+      }
+    },
+    "Ghi chú chung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General Note"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi chú chung"
           }
         }
       }
@@ -1802,6 +1898,22 @@
         }
       }
     },
+    "Máy Mac đang chạy bản cũ nên chưa sửa hay xoá bug được. Cập nhật và chạy lại server rồi thử lại.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your computer is running an old version that can’t edit or delete bugs. Update and restart the server, then try again."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy tính đang chạy bản cũ nên chưa sửa hay xoá bug được. Cập nhật và chạy lại server rồi thử lại."
+          }
+        }
+      }
+    },
     "Máy Mac đang chạy bản cũ nên chưa xem được lịch sử bug. Cập nhật và chạy lại server rồi thử lại.": {
       "localizations": {
         "en": {
@@ -2317,6 +2429,22 @@
         }
       }
     },
+    "Sửa bug": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit Bug"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa bug"
+          }
+        }
+      }
+    },
     "Sửa cảm ứng": {
       "localizations": {
         "en": {
@@ -2349,6 +2477,22 @@
         }
       }
     },
+    "Sửa tiếp": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Editing"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa tiếp"
+          }
+        }
+      }
+    },
     "Thao tác trong app để log hiện ra. print() không vào đây, hãy dùng Logger hoặc NSLog.": {
       "localizations": {
         "en": {
@@ -2361,6 +2505,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thao tác trong app để log hiện ra. print() không vào đây, hãy dùng Logger hoặc NSLog."
+          }
+        }
+      }
+    },
+    "Thao tác với bug": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bug Actions"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thao tác với bug"
           }
         }
       }
@@ -2906,6 +3066,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Xoá"
+          }
+        }
+      }
+    },
+    "Xoá bug": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Bug"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá bug"
+          }
+        }
+      }
+    },
+    "Xoá bug này?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete This Bug?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá bug này?"
           }
         }
       }

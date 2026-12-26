@@ -23,6 +23,9 @@ struct BugDetail: Decodable {
     var status: BugStatus
     let id: String, title: String, time: String?, simulator: String?, app: String?, note: String, regions: [Region], crash: Bool, images: [String]
     let path: String, markdown: String, log: String
+    var summary: BugSummary {
+        BugSummary(status: status, id: id, title: title, time: time, simulator: simulator, app: app, note: note, regions: regions.map(\.note), crash: crash, images: images)
+    }
 }
 
 /// Báo cáo ghi bằng tiếng Việt; các giá trị mặc định cần đổi theo ngôn ngữ của app.
@@ -65,6 +68,8 @@ struct BugHistoryView: View {
     @State private var error: String?
     @State private var search = ""
     @State private var filter: BugStatus?
+    @State private var deleting: BugSummary?
+    @State private var failure: String?
 
     private var shown: [BugSummary] {
         let some = (bugs ?? []).filter { filter == nil || $0.status == filter }
@@ -72,9 +77,11 @@ struct BugHistoryView: View {
         return some.filter { b in ([bugTitle(b.title), b.app ?? "", b.simulator ?? "", b.note] + b.regions).contains { $0.localizedCaseInsensitiveContains(search) } }
     }
     var body: some View {
-        List(shown) { b in NavigationLink { BugDetailView(host: host, id: b.id) { s in
-            if let i = bugs?.firstIndex(where: { $0.id == b.id }) { bugs?[i].status = s }
-        } } label: { row(b) } }
+        List(shown) { b in
+            NavigationLink { BugDetailView(host: host, id: b.id) { change(b.id, $0) } } label: { row(b) }
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) { deleteButton(b).tint(.red) }
+                .contextMenu { deleteButton(b) }
+        }
             .overlay {
                 if let error, bugs == nil {
                     ContentUnavailableView {
@@ -100,8 +107,20 @@ struct BugHistoryView: View {
                     } label: { Label("Trạng thái", systemImage: filter == nil ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill") }
                 }
             }
+            .deleteBugAlert(Binding { deleting != nil } set: { if !$0 { deleting = nil } }) { if let b = deleting { delete(b) } }
+            .errorAlert("Không thực hiện được", $failure)
             .refreshable { await load() }
             .task { if bugs == nil { await load() } }
+    }
+    /// Hỏi lại trước khi xoá, nên không dùng vai trò phá huỷ: hàng sẽ biến mất trước khi kịp trả lời.
+    private func deleteButton(_ b: BugSummary) -> some View { Button("Xoá", systemImage: "trash") { deleting = b } }
+    /// `nil` là bug đã bị xoá.
+    private func change(_ id: String, _ new: BugSummary?) {
+        guard let i = bugs?.firstIndex(where: { $0.id == id }) else { return }
+        withAnimation { if let new { bugs?[i] = new } else { bugs?.remove(at: i) } }
+    }
+    private func delete(_ b: BugSummary) {
+        Task { do { try await host.deleteBug(b.id); change(b.id, nil) } catch { failure = error.localizedDescription } }
     }
     private func row(_ b: BugSummary) -> some View {
         HStack(spacing: 12) {
@@ -127,12 +146,18 @@ struct BugHistoryView: View {
 }
 
 struct BugDetailView: View {
-    let host: Host, id: String, onStatus: (BugStatus) -> Void
+    let host: Host, id: String
+    /// Báo cho danh sách biết bug đã đổi, hoặc `nil` khi đã xoá.
+    let onChange: (BugSummary?) -> Void
+    @Environment(\.dismiss) private var dismiss
     @State private var bug: BugDetail?
     @State private var failure: String?
     @State private var error: String?
     @State private var shared: Shared?
     @State private var sharing = false
+    @State private var editing = false
+    @State private var askDelete = false
+    @State private var deleting = false
 
     var body: some View {
         List {
@@ -153,18 +178,30 @@ struct BugDetailView: View {
         .toolbar {
             if let bug {
                 ToolbarItem(placement: .topBarTrailing) {
-                    if sharing { ProgressView() } else { Button("Chia sẻ báo cáo", systemImage: "square.and.arrow.up") { share(bug) }.labelStyle(.iconOnly) }
+                    if sharing || deleting { ProgressView() } else {
+                        Menu("Thao tác với bug", systemImage: "ellipsis.circle") {
+                            Button("Sửa bug", systemImage: "pencil") { editing = true }
+                            Button("Chia sẻ báo cáo", systemImage: "square.and.arrow.up") { share(bug) }
+                            Divider()
+                            Button("Xoá bug", systemImage: "trash", role: .destructive) { askDelete = true }
+                        }
+                    }
                 }
             }
         }
         .task { if bug == nil { await load() } }
         .sheet(item: $shared) { ShareSheet(items: $0.items) }
+        .sheet(isPresented: $editing) {
+            if let bug { NavigationStack { BugEditView(host: host, bug: bug) { self.bug = $0; onChange($0.summary) } } }
+        }
+        .deleteBugAlert($askDelete, delete)
         .errorAlert("Không thực hiện được", $failure)
     }
     @ViewBuilder private func content(_ b: BugDetail) -> some View {
         Section {
             Text(bugTitle(b.title)).font(.title3.weight(.semibold)).textSelection(.enabled)
             if !b.note.isEmpty { Text(b.note).textSelection(.enabled) }
+            Button("Sửa bug", systemImage: "pencil") { editing = true }
             Picker("Trạng thái", selection: Binding { b.status } set: { setStatus($0) }) {
                 ForEach(BugStatus.allCases) { Text($0.label).tag($0) }
             }.pickerStyle(.menu).tint(b.status.color)
@@ -199,10 +236,17 @@ struct BugDetailView: View {
         guard let old = bug?.status, old != s else { return }
         bug?.status = s
         Task {
-            do { try await host.setBugStatus(id, s); onStatus(s) } catch {
+            do { try await host.setBugStatus(id, s); if let bug { onChange(bug.summary) } } catch {
                 bug?.status = old
                 failure = error.localizedDescription
             }
+        }
+    }
+    private func delete() {
+        deleting = true
+        Task {
+            defer { deleting = false }
+            do { try await host.deleteBug(id); dismiss(); onChange(nil) } catch { failure = error.localizedDescription }
         }
     }
     private func share(_ b: BugDetail) {
@@ -212,5 +256,75 @@ struct BugDetailView: View {
             let shot = b.images.contains("screenshot.jpg") ? try? await host.bugImage(b.id, "screenshot.jpg") : nil
             shared = Shared(items: BugResult(id: b.id, path: b.path, markdown: b.markdown, log: b.log, regions: b.regions.count).shareItems(image: shot))
         }
+    }
+}
+
+/// Sửa tiêu đề, ghi chú chung và ghi chú của từng vùng.
+private struct BugEditView: View {
+    let host: Host, bug: BugDetail, onSaved: (BugDetail) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var title: String
+    @State private var note: String
+    @State private var regions: [String]
+    @State private var saving = false
+    @State private var askDiscard = false
+    @State private var failure: String?
+
+    init(host: Host, bug: BugDetail, onSaved: @escaping (BugDetail) -> Void) {
+        self.host = host; self.bug = bug; self.onSaved = onSaved
+        _title = State(initialValue: bugTitle(bug.title))
+        _note = State(initialValue: bug.note)
+        _regions = State(initialValue: bug.regions.map(\.note))
+    }
+    private var titleChanged: Bool { title != bugTitle(bug.title) }
+    private var changed: Bool { titleChanged || note != bug.note || regions != bug.regions.map(\.note) }
+
+    var body: some View {
+        Form {
+            Section("Tiêu đề") { TextField("Tiêu đề", text: $title, axis: .vertical).lineLimit(1...3) }
+            ForEach(regions.indices, id: \.self) { i in
+                Section {
+                    if let f = bug.regions[i].image { BugImage(host: host, bug: bug.id, file: f).frame(maxWidth: .infinity, minHeight: 60, maxHeight: 140) }
+                    TextField("Lỗi gì ở vùng này?", text: $regions[i], axis: .vertical).lineLimit(2...10)
+                } header: { Text("Vùng \(i + 1)") }
+            }
+            Section("Ghi chú chung") {
+                TextField("Các bước gặp lỗi, kết quả mong đợi…", text: $note, axis: .vertical).lineLimit(3...12)
+            }
+        }
+        .disabled(saving)
+        .navigationTitle("Sửa bug").navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button("Huỷ") { if changed { askDiscard = true } else { dismiss() } }.disabled(saving) }
+            ToolbarItem(placement: .confirmationAction) {
+                if saving { ProgressView() } else {
+                    Button("Lưu", action: save).disabled(!changed || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+        .interactiveDismissDisabled(changed)
+        .alert("Bỏ các thay đổi?", isPresented: $askDiscard) {
+            Button("Bỏ thay đổi", role: .destructive) { dismiss() }
+            Button("Sửa tiếp", role: .cancel) {}
+        }
+        .errorAlert("Không thực hiện được", $failure)
+    }
+    private func save() {
+        saving = true
+        Task {
+            defer { saving = false }
+            // Không gửi tiêu đề khi chưa đổi, để máy tính tự đổi theo ghi chú đầu nếu tiêu đề lấy từ đó.
+            do { onSaved(try await host.editBug(bug.id, title: titleChanged ? title : nil, note: note, regions: regions)); dismiss() }
+            catch { failure = error.localizedDescription }
+        }
+    }
+}
+
+private extension View {
+    func deleteBugAlert(_ shown: Binding<Bool>, _ delete: @escaping () -> Void) -> some View {
+        alert("Xoá bug này?", isPresented: shown) {
+            Button("Xoá", role: .destructive, action: delete)
+            Button("Huỷ", role: .cancel) {}
+        } message: { Text("Báo cáo, ảnh và log của bug sẽ bị xoá khỏi máy tính. Không khôi phục được.") }
     }
 }

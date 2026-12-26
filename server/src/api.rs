@@ -341,6 +341,16 @@ pub async fn bug_status(State(app): State<Arc<App>>, UrlPath(id): UrlPath<String
     reports(app, move |r| mcp::set_status(r, &id, &new)).await?.map_err(Error::bad)?;
     Ok(ok())
 }
+/// Trả lại bug sau khi sửa, vì server có thể đổi tiêu đề theo ghi chú.
+pub async fn bug_edit(State(app): State<Arc<App>>, UrlPath(id): UrlPath<String>, body: Bytes) -> Result<Response> {
+    let new = parse(&body)?;
+    let bug = reports(app, move |r| mcp::edit(r, &id, &new).map(|()| mcp::history_item(r, &id))).await?.map_err(Error::bad)?;
+    bug.map(|b| Json(b).into_response()).ok_or_else(no_bug)
+}
+pub async fn bug_delete(State(app): State<Arc<App>>, UrlPath(id): UrlPath<String>) -> Result<Response> {
+    reports(app, move |r| mcp::delete(r, &id)).await?.map_err(Error::bad)?;
+    Ok(ok())
+}
 pub async fn bug_image(State(app): State<Arc<App>>, UrlPath((id, file)): UrlPath<(String, String)>) -> Result<Response> {
     let jpeg = reports(app, move |r| mcp::history_image(r, &id, &file)).await?.ok_or_else(no_bug)?;
     // Ảnh của một báo cáo không bao giờ đổi.
@@ -457,9 +467,8 @@ async fn android_scene(p: &android::Phone) -> Scene {
 
 pub async fn bug(State(app): State<Arc<App>>, Target(dev): Target, body: Bytes) -> Result<Response> {
     let body = parse(&body)?;
-    let limit = |v: &Value, n: usize| text(v).trim().chars().take(n).collect::<String>();
-    let title = Some(limit(&body["title"], 120)).filter(|t| !t.is_empty()).unwrap_or("Bug chưa đặt tên".into());
-    let note = limit(&body["note"], 20_000);
+    let title = mcp::clean_title(text(&body["title"]));
+    let note = mcp::clean_note(text(&body["note"]), 20_000);
     let shot = image(&body["screenshot"])?;
 
     let Scene { device, app: name, lines, crash, unit } = match &dev {
@@ -481,7 +490,7 @@ pub async fn bug(State(app): State<Arc<App>>, Target(dev): Target, body: Bytes) 
     for r in body["regions"].as_array().into_iter().flatten().take(50) {
         count += 1;
         let n = |k: &str| r[k].as_f64().unwrap_or(0.0).round() as i64;
-        let note = Some(limit(&r["note"], 5000)).filter(|n| !n.is_empty()).unwrap_or("_Không có ghi chú._".into());
+        let note = Some(mcp::clean_note(text(&r["note"]), 5000)).filter(|n| !n.is_empty()).unwrap_or(mcp::NO_NOTE.into());
         let place = format!("Vị trí: x {}, y {}, rộng {}, cao {} ({unit})", n("x"), n("y"), n("width"), n("height"));
         regions.extend([format!("## Vùng {count}"), String::new(), note, String::new(), place, String::new()]);
         if let Some(i) = image(&r["image"])? {
@@ -509,7 +518,7 @@ pub async fn bug(State(app): State<Arc<App>>, Target(dev): Target, body: Bytes) 
     md.extend(crashes.iter().map(|c| format!("- Crash: {c}")));
     md.push(String::new());
     if !note.is_empty() || regions.is_empty() {
-        md.extend([if note.is_empty() { "_Không có ghi chú._".into() } else { note }, String::new()]);
+        md.extend([if note.is_empty() { mcp::NO_NOTE.into() } else { note }, String::new()]);
     }
     md.extend(regions);
     if shot.is_some() {

@@ -27,10 +27,13 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -44,6 +47,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -129,12 +133,17 @@ private val pictures = object : LruCache<String, Bitmap>(32 shl 20) {
     var search by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf<BugStatus?>(null) }
     var opened by remember { mutableStateOf<BugSummary?>(null) }
+    var deleting by remember { mutableStateOf<BugSummary?>(null) }
+    var failure by remember { mutableStateOf<String?>(null) }
     // Trạng thái vừa đổi trong app, đè lên danh sách đã tải.
     val changed = remember { mutableStateMapOf<String, BugStatus>() }
     fun status(b: BugSummary) = changed[b.id] ?: b.status
     suspend fun load() { attempt { host.bugs() }.onSuccess { bugs = it; changed.clear(); error = null }.onFailure { error = context.explain(it) } }
     LaunchedEffect(Unit) { load() }
-    opened?.let { b -> return BugDetailPage(host, b, status(b), { changed[b.id] = it }) { opened = null } }
+    fun removed(id: String) { bugs = bugs?.filter { it.id != id } }
+    opened?.let { b ->
+        return BugDetailPage(host, b, status(b), { changed[b.id] = it }, { new -> opened = new; bugs = bugs?.map { if (it.id == new.id) new else it } }, { opened = null; removed(b.id) }) { opened = null }
+    }
 
     Page(stringResource(R.string.bug_history), onClose) { pad ->
         PullToRefreshBox(refreshing, { scope.launch { refreshing = true; load(); refreshing = false } }, Modifier.fillMaxSize().padding(pad)) {
@@ -152,16 +161,30 @@ private val pictures = object : LruCache<String, Bitmap>(32 shl 20) {
                     all == null -> item { Box(Modifier.fillMaxWidth().padding(48.dp), Alignment.Center) { CircularProgressIndicator() } }
                     all.isEmpty() -> item { Notice(R.drawable.ic_bug_report, stringResource(R.string.no_bugs), stringResource(R.string.no_bugs_hint)) {} }
                     shown.isEmpty() -> item { Text(stringResource(R.string.no_bugs_found), Modifier.padding(16.dp), MaterialTheme.colorScheme.onSurfaceVariant) }
-                    else -> items(shown, { it.id }) { b -> BugRow(host, b, status(b)) { opened = b } }
+                    else -> items(shown, { it.id }) { b -> BugRow(host, b, status(b), { deleting = b }) { opened = b } }
                 }
             }
         }
     }
+    deleting?.let { b -> AskDelete({ deleting = null }) { scope.launch { attempt { host.deleteBug(b.id) }.onSuccess { removed(b.id) }.onFailure { failure = context.explain(it) } } } }
+    ErrorDialog(failure) { failure = null }
+}
+@Composable private fun AskDelete(onDismiss: () -> Unit, onDelete: () -> Unit) =
+    Ask(stringResource(R.string.delete_bug_title), stringResource(R.string.delete_bug_message), stringResource(R.string.delete), stringResource(R.string.cancel), true, onDismiss, onDelete)
+/** Nút ba chấm mở danh sách thao tác. */
+@Composable private fun MoreMenu(items: @Composable (close: () -> Unit) -> Unit) = Box {
+    var open by remember { mutableStateOf(false) }
+    GlyphButton(R.drawable.ic_more_vert, stringResource(R.string.bug_actions)) { open = true }
+    DropdownMenu(open, { open = false }) { items { open = false } }
+}
+@Composable private fun DeleteItem(onClick: () -> Unit) {
+    val red = MaterialTheme.colorScheme.error
+    DropdownMenuItem({ Text(stringResource(R.string.delete_bug), color = red) }, onClick, leadingIcon = { Glyph(R.drawable.ic_delete, tint = red) })
 }
 @Composable private fun LoadFailed(error: String?, retry: () -> Unit) =
     Notice(R.drawable.ic_error_outline, stringResource(R.string.history_failed), error) { Button(retry) { Text(stringResource(R.string.try_again)) } }
 
-@Composable private fun BugRow(host: Host, b: BugSummary, status: BugStatus, onOpen: () -> Unit) {
+@Composable private fun BugRow(host: Host, b: BugSummary, status: BugStatus, onDelete: () -> Unit, onOpen: () -> Unit) {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     ListItem(
         { Text(LocalContext.current.bugTitle(b), maxLines = 2, overflow = TextOverflow.Ellipsis) },
@@ -182,10 +205,11 @@ private val pictures = object : LruCache<String, Bitmap>(32 shl 20) {
             val first = b.images.firstOrNull()
             if (first != null) BugImage(host, b.id, first, frame, small = true) else Box(frame, Alignment.Center) { Glyph(R.drawable.ic_bug_report, tint = quiet) }
         },
+        trailingContent = { MoreMenu { close -> DeleteItem { close(); onDelete() } } },
     )
 }
 
-@Composable private fun BugDetailPage(host: Host, b: BugSummary, status: BugStatus, onStatus: (BugStatus) -> Unit, onClose: () -> Unit) {
+@Composable private fun BugDetailPage(host: Host, b: BugSummary, status: BugStatus, onStatus: (BugStatus) -> Unit, onEdited: (BugSummary) -> Unit, onDeleted: () -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var bug by remember { mutableStateOf<BugDetail?>(null) }
@@ -193,6 +217,9 @@ private val pictures = object : LruCache<String, Bitmap>(32 shl 20) {
     var failure by remember { mutableStateOf<String?>(null) }
     var showLog by remember { mutableStateOf(false) }
     var sharing by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    var askDelete by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
     suspend fun load() { attempt { bug = host.bug(b.id) }.onSuccess { error = null }.onFailure { error = context.explain(it) } }
     LaunchedEffect(Unit) { load() }
     fun share(d: BugDetail) = scope.launch {
@@ -207,8 +234,18 @@ private val pictures = object : LruCache<String, Bitmap>(32 shl 20) {
         sharing = false
     }
 
+    val open = bug
+    if (editing && open != null) return BugEditPage(host, open, { bug = it; onEdited(it.summary); editing = false }) { editing = false }
     Page(stringResource(R.string.bug_report), onClose, actions = {
-        bug?.let { d -> if (sharing) CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp)) else GlyphButton(R.drawable.ic_share, stringResource(R.string.share_report)) { share(d) } }
+        bug?.let { d ->
+            if (sharing || deleting) CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp)) else {
+                GlyphButton(R.drawable.ic_edit, stringResource(R.string.edit_bug)) { editing = true }
+                MoreMenu { close ->
+                    DropdownMenuItem({ Text(stringResource(R.string.share_report)) }, { close(); share(d) }, leadingIcon = { Glyph(R.drawable.ic_share) })
+                    DeleteItem { close(); askDelete = true }
+                }
+            }
+        }
     }) { pad ->
         val d = bug
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState())) {
@@ -259,6 +296,49 @@ private val pictures = object : LruCache<String, Bitmap>(32 shl 20) {
             }
         }
     }
+    if (askDelete) AskDelete({ askDelete = false }) {
+        scope.launch {
+            deleting = true
+            attempt { host.deleteBug(b.id) }.onSuccess { onDeleted() }.onFailure { failure = context.explain(it) }
+            deleting = false
+        }
+    }
+    ErrorDialog(failure) { failure = null }
+}
+
+/** Sửa tiêu đề, ghi chú chung và ghi chú của từng vùng. */
+@Composable private fun BugEditPage(host: Host, d: BugDetail, onSaved: (BugDetail) -> Unit, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val oldTitle = context.bugTitle(d.summary)
+    var title by rememberSaveable { mutableStateOf(oldTitle) }
+    var note by rememberSaveable { mutableStateOf(d.summary.note) }
+    var regions by rememberSaveable { mutableStateOf(d.regions.map { it.note }) }
+    var saving by remember { mutableStateOf(false) }
+    var askDiscard by remember { mutableStateOf(false) }
+    var failure by remember { mutableStateOf<String?>(null) }
+    val changed = title != oldTitle || note != d.summary.note || regions != d.regions.map { it.note }
+    fun save() = scope.launch {
+        saving = true
+        attempt { host.editBug(d.summary.id, title.takeIf { it != oldTitle }, note, regions) }.onSuccess(onSaved).onFailure { failure = context.explain(it) }
+        saving = false
+    }
+    Page(stringResource(R.string.edit_bug), { if (!saving) if (changed) askDiscard = true else onClose() }, actions = {
+        if (saving) CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp))
+        else TextButton({ save() }, enabled = changed && title.isNotBlank()) { Text(stringResource(R.string.save)) }
+    }) { pad ->
+        Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(12.dp)) {
+            OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), !saving, label = { Text(stringResource(R.string.title)) }, maxLines = 3)
+            d.regions.forEachIndexed { i, r ->
+                Heading(stringResource(R.string.area, i + 1))
+                r.image?.let { BugImage(host, d.summary.id, it, Modifier.fillMaxWidth().heightIn(60.dp, 140.dp)) }
+                OutlinedTextField(regions[i], { v -> regions = regions.toMutableList().also { it[i] = v } }, Modifier.fillMaxWidth(), !saving, placeholder = { Text(stringResource(R.string.whats_wrong)) }, minLines = 2, maxLines = 10)
+            }
+            Heading(stringResource(R.string.general_note))
+            OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), !saving, placeholder = { Text(stringResource(R.string.steps)) }, minLines = 3, maxLines = 12)
+        }
+    }
+    if (askDiscard) Ask(stringResource(R.string.discard_edit_title), null, stringResource(R.string.discard), stringResource(R.string.keep_editing), true, { askDiscard = false }, onClose)
     ErrorDialog(failure) { failure = null }
 }
 @Composable private fun Heading(text: String) = Text(text, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)

@@ -57,7 +57,7 @@ Apple only provides the iOS Simulator for macOS. Linux support is new, so please
 
 - 📱 **Feels like the real thing.** Live video, full screen. Tap, swipe, pinch, rotate, lock and type on the simulator.
 - 🐞 **Mark bugs on the screen.** Draw around the problem and add a note. The report keeps the cropped image, the coordinates, the last 2 minutes of log and any crash files.
-- 🗂️ **Bug history.** Search past reports, and track them as Open, In Progress or Fixed.
+- 🗂️ **Bug history.** Search, edit and delete past reports, and track them as Open, In Progress or Fixed.
 - 🤖 **Made for AI agents.** An MCP server lets Claude Code, Codex, Cursor and others read your reports and fix them.
 - 📏 **Measure.** Ruler, color picker, 8 pt grid, frame rate, CPU and RAM.
 - 🎥 **Capture.** Screenshots, video recordings and a live, filterable log.

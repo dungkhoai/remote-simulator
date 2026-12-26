@@ -148,6 +148,15 @@
     <string name="untitled_bug">Bug chưa đặt tên</string>
     <string name="history_failed">Không tải được lịch sử bug</string>
     <string name="history_old_server">Máy tính đang chạy bản cũ nên chưa xem được lịch sử bug. Cập nhật và chạy lại server rồi thử lại.</string>
+    <string name="edit_bug">Sửa bug</string>
+    <string name="delete_bug">Xoá bug</string>
+    <string name="bug_actions">Thao tác với bug</string>
+    <string name="delete_bug_title">Xoá bug này?</string>
+    <string name="delete_bug_message">Báo cáo, ảnh và log của bug sẽ bị xoá khỏi máy tính. Không khôi phục được.</string>
+    <string name="general_note">Ghi chú chung</string>
+    <string name="discard_edit_title">Bỏ các thay đổi?</string>
+    <string name="keep_editing">Sửa tiếp</string>
+    <string name="edit_old_server">Máy tính đang chạy bản cũ nên chưa sửa hay xoá bug được. Cập nhật và chạy lại server rồi thử lại.</string>
     <string name="settings">Cài đặt</string>
     <string name="appearance">Giao diện</string>
     <string name="appearance_system">Theo hệ thống</string>
@@ -210,5 +219,7 @@
         <item>Lỗi trên máy tính</item>
         <item>Trạng thái không hợp lệ</item>
         <item>Báo cáo này không ghi được trạng thái</item>
+        <item>Báo cáo này không sửa được</item>
+        <item>Bug này đã đổi, hãy mở lại rồi sửa</item>
     </string-array>
 </resources>

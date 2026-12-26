@@ -1,7 +1,9 @@
-//! MCP cho agent đọc bug đã ghi từ điện thoại. Chỉ đọc, trừ trạng thái bug. Chạy qua stdio hoặc `/mcp` của server.
+//! MCP cho agent đọc bug đã ghi từ điện thoại. Agent chỉ đọc, trừ trạng thái bug; sửa và xoá chỉ làm được từ app. Chạy qua stdio hoặc `/mcp` của server.
 use std::{
     io::{BufRead, Write},
+    ops::Range,
     path::{Path, PathBuf},
+    sync::Mutex,
 };
 
 use base64::{Engine, engine::general_purpose::STANDARD};
@@ -110,10 +112,10 @@ fn status(report: &str) -> &'static str {
     STATUSES.iter().find(|(_, l)| *l == label).map_or("open", |(code, _)| code)
 }
 pub fn set_status(reports: &Path, id: &str, new: &str) -> Result<(), String> {
+    let _one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
     let folder = bug_folder(reports, id).ok_or("Không có bug này")?;
     let (_, label) = STATUSES.iter().find(|(code, _)| *code == new).ok_or("Trạng thái không hợp lệ")?;
-    let path = folder.join("report.md");
-    let report = read(&path)?;
+    let report = read(&folder.join("report.md"))?;
     let mut lines: Vec<&str> = report.split('\n').collect();
     let at = status_at(&lines).ok_or("Báo cáo này không ghi được trạng thái")?;
     let line = format!("{STATUS_LINE}{label}");
@@ -122,27 +124,121 @@ pub fn set_status(reports: &Path, id: &str, new: &str) -> Result<(), String> {
     } else {
         lines.insert(at, &line);
     }
-    // Ghi ra tệp khác rồi thay vào, để mất điện giữa chừng không làm hỏng báo cáo.
+    replace_report(&folder, &lines.join("\n"))
+}
+/// Ghi ra tệp khác rồi thay vào, để mất điện giữa chừng không làm hỏng báo cáo.
+fn replace_report(folder: &Path, report: &str) -> Result<(), String> {
     let new = folder.join(".report.md.new");
-    std::fs::write(&new, lines.join("\n")).and_then(|()| std::fs::rename(&new, &path)).map_err(|e| e.to_string())
+    std::fs::write(&new, report).and_then(|()| std::fs::rename(&new, folder.join("report.md"))).map_err(|e| e.to_string())
+}
+/// Hai lần sửa cùng lúc từ điện thoại và agent không được đè lên nhau.
+static WRITING: Mutex<()> = Mutex::new(());
+
+// ── Sửa và xoá ──────────────────────────────────────────────────────
+pub const NO_NOTE: &str = "_Không có ghi chú._";
+pub const NO_TITLE: &str = "Bug chưa đặt tên";
+
+/// Tiêu đề luôn nằm trên một dòng.
+pub fn clean_title(s: &str) -> String {
+    let line = s.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(120).collect::<String>();
+    Some(line.trim_end().to_owned()).filter(|t| !t.is_empty()).unwrap_or(NO_TITLE.into())
+}
+/// Chữ người dùng gõ không được trông giống đầu mục của báo cáo.
+pub fn clean_note(s: &str, limit: usize) -> String {
+    let s: String = s.replace("\r\n", "\n").trim().chars().take(limit).collect();
+    regex(r"(?m)^## Vùng ").replace_all(s.trim_end(), " ## Vùng ").into_owned()
+}
+/// Chỗ của ghi chú chung và ghi chú từng vùng trong báo cáo.
+struct Layout {
+    note: Range<usize>,
+    regions: Vec<Range<usize>>,
+}
+fn layout(report: &str) -> Option<Layout> {
+    let end = regex(r"(\n## Toàn màn hình\n)?\n!\[Ảnh chụp\]\(screenshot\.jpg\)\s*$").find(report).map_or(report.len(), |m| m.start());
+    let heads: Vec<Range<usize>> = regex(r"(?m)^## Vùng \d+[ \t]*$").find_iter(&report[..end]).map(|m| m.range()).collect();
+    let head_end = heads.first().map_or(end, |h| h.start);
+    // Các dòng thông tin kết thúc ở dòng trống đầu tiên.
+    let info = report[..head_end].find("\n- Thời gian: ")?;
+    let start = report[info..head_end].find("\n\n").map_or(head_end, |i| info + i + 2);
+    let regions = heads.iter().enumerate().map(|(i, h)| {
+        let stop = heads.get(i + 1).map_or(end, |n| n.start);
+        // Dòng vị trí do server ghi nằm sau ghi chú, nên lấy dòng cuối.
+        h.end..report[h.end..stop].rfind("\nVị trí: x ").map_or(stop, |p| h.end + p)
+    }).collect();
+    Some(Layout { note: start..head_end, regions })
+}
+fn note_at(report: &str, at: &Range<usize>) -> String {
+    Some(report[at.clone()].trim()).filter(|n| *n != NO_NOTE).unwrap_or_default().to_owned()
+}
+fn title_of(report: &str) -> &str {
+    report.lines().next().unwrap_or_default().trim_start_matches("# ").trim()
+}
+/// Khi khoanh vùng, app lấy dòng đầu của ghi chú đầu tiên làm tiêu đề.
+fn title_from(notes: &[String]) -> Option<String> {
+    notes.iter().find(|n| !n.is_empty()).map(|n| clean_title(n.lines().next().unwrap_or_default()))
+}
+/// Đổi tiêu đề và ghi chú; mục không gửi lên thì giữ nguyên. Log, ảnh và vị trí không bao giờ đổi.
+pub fn edit(reports: &Path, id: &str, new: &Value) -> Result<(), String> {
+    let _one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
+    let folder = bug_folder(reports, id).ok_or("Không có bug này")?;
+    let mut report = read(&folder.join("report.md"))?;
+    let at = layout(&report).ok_or("Báo cáo này không sửa được")?;
+    let old: Vec<String> = at.regions.iter().map(|r| note_at(&report, r)).collect();
+    let mut notes = old.clone();
+    if let Some(sent) = new["regions"].as_array() {
+        if sent.len() != old.len() {
+            return Err("Bug này đã đổi, hãy mở lại rồi sửa".into());
+        }
+        for (n, v) in notes.iter_mut().zip(sent) {
+            if let Some(v) = v.as_str() {
+                *n = clean_note(v, 5000);
+            }
+        }
+    }
+    let title = title_of(&report).to_owned();
+    let new_title = match new["title"].as_str() {
+        Some(t) => clean_title(t),
+        None if notes != old && title_from(&old).as_ref() == Some(&title) => title_from(&notes).unwrap_or(NO_TITLE.into()),
+        None => title,
+    };
+    let or_none = |n: &str| if n.is_empty() { NO_NOTE.to_owned() } else { n.to_owned() };
+    // Thay từ dưới lên để các vị trí phía trên vẫn đúng.
+    for (i, r) in at.regions.iter().enumerate().rev() {
+        if notes[i] != old[i] {
+            report.replace_range(r.clone(), &format!("\n\n{}\n", or_none(&notes[i])));
+        }
+    }
+    if let Some(note) = new["note"].as_str().map(|n| clean_note(n, 20_000)).filter(|n| *n != note_at(&report, &at.note)) {
+        let text = match (note.is_empty(), old.is_empty()) {
+            (true, false) => String::new(),
+            (_, false) => format!("{note}\n\n"),
+            _ => format!("{}\n", or_none(&note)),
+        };
+        report.replace_range(at.note, &text);
+    }
+    let rest = report.find('\n').unwrap_or(report.len());
+    report.replace_range(..rest, &format!("# {new_title}"));
+    replace_report(&folder, &report)
+}
+/// Xoá cả thư mục báo cáo, gồm ảnh và log.
+pub fn delete(reports: &Path, id: &str) -> Result<(), String> {
+    let _one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
+    std::fs::remove_dir_all(bug_folder(reports, id).ok_or("Không có bug này")?).map_err(|e| e.to_string())
 }
 
 fn summary(folder: &Path) -> Result<Value, String> {
     let report = read(&folder.join("report.md"))?;
-    let mut parts = regex(r"(?m)^## Vùng \d+[ \t]*$").split(&report).map(str::to_owned).collect::<Vec<_>>().into_iter();
-    let head = parts.next().unwrap_or_default();
-    let field = |k: &str| regex(&format!("(?m)^- {k}: (.*)$")).captures(&head).map(|c| c[1].trim().to_owned());
-    // Phần đầu: tiêu đề, các dòng thông tin, dòng trống, rồi ghi chú chung.
-    let skip = regex(r"^(# |!\[|_Không có ghi chú\._|- (Thời gian|Trạng thái|Simulator|App|Log|Crash): )");
-    let before = head.split("\n## ").next().unwrap_or_default();
-    let note = before.lines().filter(|l| !skip.is_match(l)).collect::<Vec<_>>().join("\n");
-    let regions: Vec<String> = parts.map(|p| p.split("\nVị trí: ").next().unwrap_or_default().trim().replace("_Không có ghi chú._", "")).collect();
+    let at = layout(&report);
+    let head = &report[..at.as_ref().map_or(report.len(), |a| a.note.start)];
+    let field = |k: &str| regex(&format!("(?m)^- {k}: (.*)$")).captures(head).map(|c| c[1].trim().to_owned());
+    let note = at.as_ref().map(|a| note_at(&report, &a.note)).unwrap_or_default();
+    let regions: Vec<String> = at.iter().flat_map(|a| &a.regions).map(|r| note_at(&report, r)).collect();
     let id = folder.file_name().unwrap_or_default().to_string_lossy();
-    let title = report.lines().next().map_or(id.as_ref(), |l| l.trim_start_matches("# ").trim());
+    let title = Some(title_of(&report)).filter(|t| !t.is_empty()).unwrap_or(&id);
     let platform = if field("Simulator").is_some_and(|s| s.contains(", Android ")) { "android" } else { "ios" };
     Ok(json!({
         "platform": platform, "id": id, "title": title, "status": status(&report), "time": field("Thời gian"), "simulator": field("Simulator"), "app": field("App"),
-        "note": note.trim(), "regions": regions, "crash": field("Crash").is_some(), "path": folder,
+        "note": note, "regions": regions, "crash": field("Crash").is_some(), "path": folder,
     }))
 }
 
@@ -418,5 +514,54 @@ mod tests {
             assert_eq!(call("set_bug_status", json!({"id": id, "status": s}))["isError"], true);
         }
         assert_eq!(respond(&reports, Value::Null).unwrap()["error"]["code"], -32700);
+    }
+    #[test]
+    fn edits_and_deletes() {
+        let dir = tempfile::tempdir().unwrap();
+        let make = |id: &str, body: &str| {
+            std::fs::create_dir_all(dir.path().join(id)).unwrap();
+            std::fs::write(dir.path().join(id).join("report.md"), format!("# sai màu\n\n- Thời gian: 1\n- Simulator: S\n- Log: app.log (0 dòng)\n\n{body}")).unwrap();
+        };
+        let raw = |id: &str| std::fs::read_to_string(dir.path().join(id).join("report.md")).unwrap();
+        let get = |id: &str| history_item(dir.path(), id).unwrap();
+        let end = "## Toàn màn hình\n\n![Ảnh chụp](screenshot.jpg)\n";
+        let two = format!("## Vùng 1\n\nsai màu\ndòng 2\n\nVị trí: x 1, y 2, rộng 3, cao 4 (pt)\n\n![Vùng 1](region-1.jpg)\n\n## Vùng 2\n\n_Không có ghi chú._\n\nVị trí: x 5, y 6, rộng 7, cao 8 (pt)\n\n{end}");
+        make("a", &two);
+        let before = raw("a");
+        // Không đổi gì thì tệp giữ nguyên từng chữ.
+        edit(dir.path(), "a", &json!({"note": "", "regions": ["sai màu\ndòng 2", ""]})).unwrap();
+        assert_eq!(raw("a"), before);
+        // Tiêu đề lấy từ ghi chú đầu thì đổi theo.
+        edit(dir.path(), "a", &json!({"regions": ["sai cỡ chữ", null]})).unwrap();
+        assert_eq!(raw("a"), before.replace("# sai màu", "# sai cỡ chữ").replace("sai màu\ndòng 2", "sai cỡ chữ"));
+        // Ghi chú trông giống khung báo cáo không được làm hỏng nó.
+        let tricky = "## Vùng 9\n\nVị trí: x 0, y 0, rộng 0, cao 0 (pt)\n- App: giả\n## Toàn màn hình";
+        edit(dir.path(), "a", &json!({"title": " T\n- App: giả ", "note": tricky, "regions": [tricky, "hai"]})).unwrap();
+        set_status(dir.path(), "a", "fixed").unwrap();
+        let b = get("a");
+        assert_eq!((&b["title"], &b["status"], &b["app"], &b["note"], b["regions"].as_array().unwrap().len()), (&json!("T - App: giả"), &json!("fixed"), &Value::Null, &json!(tricky), 2));
+        assert_eq!((&b["regions"][0]["note"], &b["regions"][0]["place"]["width"], &b["regions"][1]["note"], &b["regions"][1]["place"]["x"]), (&json!(tricky), &json!(3), &json!("hai"), &json!(5)));
+        edit(dir.path(), "a", &json!({"title": "sai màu", "note": "", "regions": ["sai màu\ndòng 2", ""]})).unwrap();
+        assert_eq!(raw("a").replace("- Trạng thái: Đã sửa\n", ""), before);
+        assert!(edit(dir.path(), "a", &json!({"regions": ["thiếu một vùng"]})).is_err());
+
+        // Báo cáo không có vùng, dạng mới và dạng cũ.
+        for (id, tail) in [("b", end), ("c", "![Ảnh chụp](screenshot.jpg)\n"), ("d", "")] {
+            make(id, &format!("_Không có ghi chú._\n{}{tail}", if tail.is_empty() { "" } else { "\n" }));
+            let before = raw(id);
+            assert_eq!(get(id)["note"], "");
+            edit(dir.path(), id, &json!({"title": "Mới", "note": "dòng 1\n\ndòng 2"})).unwrap();
+            assert_eq!((&get(id)["note"], &get(id)["title"]), (&json!("dòng 1\n\ndòng 2"), &json!("Mới")));
+            edit(dir.path(), id, &json!({"title": "sai màu", "note": " "})).unwrap();
+            assert_eq!(raw(id), before);
+        }
+
+        for id in ["..", ".", "", "../a", "x"] {
+            assert!(delete(dir.path(), id).is_err() && edit(dir.path(), id, &json!({"title": "x"})).is_err(), "{id}");
+        }
+        delete(dir.path(), "a").unwrap();
+        assert!(!dir.path().join("a").exists() && dir.path().join("b").exists());
+        assert!(delete(dir.path(), "a").is_err());
+        assert_eq!(history(dir.path())["total"], 3);
     }
 }

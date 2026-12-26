@@ -151,6 +151,8 @@ class Host private constructor(private val macs: Macs, @Volatile private var pai
         if (!r.isSuccessful) throw refusal(r)
     }
     private fun refusal(r: Response): ApiError {
+        // Server cũ có đường dẫn cùng dạng nhưng chỉ nhận GET.
+        if (r.code == 405) return ApiError(res = R.string.edit_old_server)
         val o = runCatching { JSONObject(r.body!!.string()) }.getOrNull()
         return (o?.text("message") ?: o?.text("error"))?.let { ApiError(it) } ?: ApiError(res = R.string.mac_error, arg = r.code)
     }
@@ -214,6 +216,12 @@ class Host private constructor(private val macs: Macs, @Volatile private var pai
     }
     suspend fun bug(id: String): BugDetail = withContext(Dispatchers.Default) { readBug(get("/rs/bugs/$id")) }
     suspend fun setBugStatus(id: String, s: BugStatus) { post("/rs/bugs/$id/status", "status" to s.code) }
+    /** `title` để null khi chưa đổi: máy tính tự đổi theo ghi chú đầu nếu tiêu đề lấy từ đó. */
+    suspend fun editBug(id: String, title: String?, note: String, regions: List<String>): BugDetail = withContext(Dispatchers.Default) {
+        val b = JSONObject().put("note", note).put("regions", JSONArray(regions)).apply { if (title != null) put("title", title) }
+        readBug(JSONObject(String(call("/rs/bugs/$id/edit", b))))
+    }
+    suspend fun deleteBug(id: String) { post("/rs/bugs/$id/delete") }
     suspend fun bugImage(id: String, file: String) = call("/rs/bugs/$id/$file")
 }
 

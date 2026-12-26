@@ -149,6 +149,15 @@
     <string name="untitled_bug">Untitled bug</string>
     <string name="history_failed">Couldn’t Load Bug History</string>
     <string name="history_old_server">Your computer is running an old version without bug history. Update and restart the server, then try again.</string>
+    <string name="edit_bug">Edit Bug</string>
+    <string name="delete_bug">Delete Bug</string>
+    <string name="bug_actions">Bug actions</string>
+    <string name="delete_bug_title">Delete This Bug?</string>
+    <string name="delete_bug_message">The report, its images and log will be deleted from your computer. This can’t be undone.</string>
+    <string name="general_note">General Note</string>
+    <string name="discard_edit_title">Discard Your Changes?</string>
+    <string name="keep_editing">Keep Editing</string>
+    <string name="edit_old_server">Your computer is running an old version that can’t edit or delete bugs. Update and restart the server, then try again.</string>
     <string name="settings">Settings</string>
     <string name="appearance">Appearance</string>
     <string name="appearance_system">System</string>
@@ -214,6 +223,8 @@
         <item>Lỗi trên máy Mac</item>
         <item>Trạng thái không hợp lệ</item>
         <item>Báo cáo này không ghi được trạng thái</item>
+        <item>Báo cáo này không sửa được</item>
+        <item>Bug này đã đổi, hãy mở lại rồi sửa</item>
     </string-array>
     <string-array name="server_text">
         <item>The app has just closed</item>
@@ -250,5 +261,7 @@
         <item>Something went wrong on the computer</item>
         <item>Invalid status</item>
         <item>This report can’t store a status</item>
+        <item>This report can’t be edited</item>
+        <item>This bug has changed. Open it again, then edit.</item>
     </string-array>
 </resources>

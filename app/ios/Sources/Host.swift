@@ -200,6 +200,8 @@ final class Host: NSObject, URLSessionDelegate, @unchecked Sendable {
 
     func check(_ data: Data, _ r: URLResponse) throws {
         guard let h = r as? HTTPURLResponse, !(200..<300).contains(h.statusCode) else { return }
+        // Server cũ có đường dẫn cùng dạng nhưng chỉ nhận GET.
+        if h.statusCode == 405 { throw APIError(message: "Máy Mac đang chạy bản cũ nên chưa sửa hay xoá bug được. Cập nhật và chạy lại server rồi thử lại.") }
         let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         throw APIError(message: (body?["message"] ?? body?["error"]) as? String ?? String(localized: "Máy Mac trả lỗi \(h.statusCode)"))
     }
@@ -274,9 +276,16 @@ final class Host: NSObject, URLSessionDelegate, @unchecked Sendable {
             throw APIError(message: "Máy Mac đang chạy bản cũ nên chưa xem được lịch sử bug. Cập nhật và chạy lại server rồi thử lại.")
         }
     }
-    func bug(_ id: String) async throws -> BugDetail { try await get("/rs/bugs/\(id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? id)") }
-    func setBugStatus(_ id: String, _ s: BugStatus) async throws {
-        try await post("/rs/bugs/\(id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? id)/status", ["status": s.rawValue])
+    private func bugPath(_ id: String) -> String { "/rs/bugs/\(id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? id)" }
+    func bug(_ id: String) async throws -> BugDetail { try await get(bugPath(id)) }
+    func editBug(_ id: String, title: String?, note: String, regions: [String]) async throws -> BugDetail {
+        var b: [String: Any] = ["note": note, "regions": regions]
+        b["title"] = title
+        return try JSONDecoder().decode(BugDetail.self, from: await post(bugPath(id) + "/edit", b))
     }
-    func bugImage(_ id: String, _ file: String) async throws -> Data { try await data("/rs/bugs/\(id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? id)/\(file)") }
+    func deleteBug(_ id: String) async throws { try await post(bugPath(id) + "/delete") }
+    func setBugStatus(_ id: String, _ s: BugStatus) async throws {
+        try await post(bugPath(id) + "/status", ["status": s.rawValue])
+    }
+    func bugImage(_ id: String, _ file: String) async throws -> Data { try await data(bugPath(id) + "/\(file)") }
 }

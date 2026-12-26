@@ -2,9 +2,9 @@
 # Install the Remote Simulator server on this Mac or Linux computer. Run again to update.
 #   curl -fsSL https://raw.githubusercontent.com/dungkhoai/remote-simulator/main/install.sh | sh
 set -eu
-VERSION=0.4.0
-SHA256=74a3d37f11b58354b686e56e1c2c5ddfb90cb2ff652acba40253e7e817e783c7
-SHA256_LINUX=0a6ad5d26508bc3952a97b2dfda2ada4bd5798de60236eff53086602c3a27bde
+VERSION=0.4.1
+SHA256=238b9a10f8ef297f0d45f7e5f1119ddc69217c9e7ba85c3951f50a16b11b740b
+SHA256_LINUX=e599cd99163c4a27f39d701b4a1bb1c083e4b7ca7027251cbdb8c1f808355356
 BIN="${IRS_BIN:-$HOME/.local/bin}"
 
 LINUX=

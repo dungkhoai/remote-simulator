@@ -12,8 +12,12 @@ struct Pairing: Codable, Equatable {
     var m: String?  // server hộp thư, nơi máy Mac để lại địa chỉ mới
 
     init?(link: String) {
-        guard let c = URLComponents(string: link.trimmingCharacters(in: .whitespacesAndNewlines)), c.scheme == "remotesim",
-              let b64 = c.queryItems?.first(where: { $0.name == "d" })?.value else { return nil }
+        // Mã QR chứa địa chỉ trang mở app, trang đó gọi app bằng remotesim://. Nhận cả hai.
+        guard let c = URLComponents(string: link.trimmingCharacters(in: .whitespacesAndNewlines)) else { return nil }
+        var b64: String?
+        if c.scheme == "remotesim" { b64 = c.queryItems?.first { $0.name == "d" }?.value }
+        if c.scheme == "https", c.host == "dungkhoai.github.io", c.path == "/remote-simulator/pair/", let f = c.fragment, f.hasPrefix("d=") { b64 = String(f.dropFirst(2)) }
+        guard let b64 else { return nil }
         guard let data = Data(base64URL: b64), let v = try? JSONDecoder().decode(Pairing.self, from: data),
               (v.l + [v.p].compactMap { $0 }).allSatisfy({ $0.hasPrefix("https://") }) else { return nil }
         self = v
@@ -264,4 +268,15 @@ final class Host: NSObject, URLSessionDelegate, @unchecked Sendable {
         b["screenshot"] = jpeg?.base64EncodedString()
         return try JSONDecoder().decode(BugResult.self, from: await post("/rs/bug?device=\(id)", b))
     }
+    func bugs() async throws -> [BugSummary] {
+        struct R: Decodable { let bugs: [BugSummary] }
+        do { return try await (get("/rs/bugs") as R).bugs } catch let e as APIError where e.message == "Không có đường dẫn này" {
+            throw APIError(message: "Máy Mac đang chạy bản cũ nên chưa xem được lịch sử bug. Cập nhật và chạy lại server rồi thử lại.")
+        }
+    }
+    func bug(_ id: String) async throws -> BugDetail { try await get("/rs/bugs/\(id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? id)") }
+    func setBugStatus(_ id: String, _ s: BugStatus) async throws {
+        try await post("/rs/bugs/\(id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? id)/status", ["status": s.rawValue])
+    }
+    func bugImage(_ id: String, _ file: String) async throws -> Data { try await data("/rs/bugs/\(id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? id)/\(file)") }
 }

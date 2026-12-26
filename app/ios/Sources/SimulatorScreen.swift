@@ -99,9 +99,9 @@ struct SimulatorScreen: View {
     @Environment(\.scenePhase) private var phase
 
     enum Route: Identifiable {
-        case typing, logs, apps, bug(UIImage), share([Any])
+        case typing, logs, apps, history, bug(UIImage), share([Any])
         var id: String {
-            switch self { case .typing: "typing"; case .logs: "logs"; case .apps: "apps"; case .bug: "bug"; case .share: "share" }
+            switch self { case .typing: "typing"; case .logs: "logs"; case .apps: "apps"; case .history: "history"; case .bug: "bug"; case .share: "share" }
         }
     }
     @State private var panel = false
@@ -181,6 +181,8 @@ struct SimulatorScreen: View {
             case .typing: TypeSheet(sim: sim)
             case .logs: LogView(host: host, udid: device.id)
             case .apps: AppsView(host: host, udid: device.id)
+            case .history:
+                NavigationStack { BugHistoryView(host: host).toolbar { ToolbarItem(placement: .topBarLeading) { CloseButton() } } }
             case .bug(let image): BugView(host: host, udid: device.id, image: image)
             case .share(let items): ShareSheet(items: items).presentationDetents([.medium, .large]).ignoresSafeArea()
             }
@@ -285,6 +287,7 @@ struct SimulatorScreen: View {
                     row("Mở app hoặc liên kết", "square.grid.2x2") { route = .apps }
                     row("Xem log", "text.alignleft") { route = .logs }
                     row("Báo bug", "ladybug") { run { route = .bug(try await capture()) } }
+                    row("Lịch sử bug", "clock.arrow.circlepath") { route = .history }
                 }
                 Section("Đo") {
                     row("Thước đo", "ruler") { measure = .ruler }

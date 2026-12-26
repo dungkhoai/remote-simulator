@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Remote Sim</string>
-    <string name="add_mac">Add a Mac</string>
-    <string name="step_run">On your Mac, open Terminal and run %1$s</string>
+    <string name="add_mac">Add a Computer</string>
+    <string name="step_run">On your computer, open Terminal and run %1$s</string>
     <string name="step_scan">Scan the QR code shown in Terminal</string>
     <string name="camera_needed">Allow the camera to scan the code</string>
     <string name="allow_camera">Allow Camera</string>
@@ -11,20 +11,22 @@
     <string name="paste_link">Paste Pairing Link</string>
     <string name="bad_code">This isn’t a Remote Simulator code.</string>
     <string name="pair_title">Pair with %1$s?</string>
-    <string name="pair_message">Only pair if this code came from your own Mac.</string>
+    <string name="pair_message">Only pair if this code came from your own computer.</string>
     <string name="pair">Pair</string>
     <string name="cancel">Cancel</string>
     <string name="unpair">Unpair</string>
     <string name="unpair_title">Unpair %1$s?</string>
-    <string name="unpair_message">To connect again, you’ll need to scan the QR code on this Mac.</string>
-    <string name="macs">Macs</string>
+    <string name="unpair_message">To connect again, you’ll need to scan the QR code on this computer.</string>
+    <string name="macs">Computers</string>
+    <string name="how_to_use">How to Use</string>
+    <string name="guide_url">https://github.com/dungkhoai/remote-simulator#readme</string>
     <string name="connection">Connection</string>
     <string name="remote">Remote</string>
     <string name="running">Running</string>
     <string name="starting">Starting, this can take a minute…</string>
     <string name="connecting">Connecting…</string>
     <string name="cant_connect">Can’t Connect</string>
-    <string name="cant_connect_hint">Check that your Mac is on and online, and that the server is running.</string>
+    <string name="cant_connect_hint">Check that your computer is on and online, and that the server is running.</string>
     <string name="try_again">Try Again</string>
     <string name="no_simulators">No Simulators</string>
     <string name="no_simulators_hint">Create a simulator in Xcode or an emulator in Android Studio, then pull down to refresh.</string>
@@ -105,14 +107,14 @@
     <string name="discard">Discard</string>
     <string name="save_failed">Couldn’t Save the Report</string>
     <string name="marked_bug">Marked bug</string>
-    <string name="old_server">Your Mac is running an old version that can’t save notes. Update and restart the server, then tap Save again. Your areas are still here.</string>
+    <string name="old_server">Your computer is running an old version that can’t save notes. Update and restart the server, then tap Save again. Your areas are still here.</string>
     <string name="area">Area %1$d</string>
     <string name="delete_area">Delete Area</string>
     <string name="done">Done</string>
     <string name="whats_wrong">What’s wrong here?</string>
     <string name="bug_report">Bug Report</string>
     <string name="share_report">Share Report</string>
-    <string name="saved_on_mac">Saved on Your Mac</string>
+    <string name="saved_on_mac">Saved on Your Computer</string>
     <string name="title">Title</string>
     <string name="steps">Steps to reproduce, expected result…</string>
     <string name="draw_hint">Draw on the screenshot to show the problem</string>
@@ -121,19 +123,52 @@
     <string name="saved_photo">Screenshot saved to Photos</string>
     <string name="saved_video">Video saved to Photos</string>
     <string name="copied">Copied</string>
-    <string name="no_address">No address for this Mac</string>
-    <string name="mac_error">The Mac returned error %1$d</string>
-    <string name="error_timeout">The Mac did not answer in time</string>
-    <string name="error_network">Couldn’t reach the Mac</string>
-    <string name="error_identity">This Mac’s certificate has changed. Scan the QR code again.</string>
+    <string name="no_address">No address for this computer</string>
+    <string name="mac_error">The computer returned error %1$d</string>
+    <string name="error_timeout">The computer did not answer in time</string>
+    <string name="error_network">Couldn’t reach the computer</string>
+    <string name="error_identity">This computer’s certificate has changed. Scan the QR code again.</string>
     <string name="bad_screenshot">The screenshot is damaged</string>
+    <string name="bug_history">Bug History</string>
+    <string name="no_bugs">No Bugs Yet</string>
+    <string name="no_bugs_hint">Bugs you mark or report appear here.</string>
+    <string name="search_bugs">Search bugs</string>
+    <string name="no_bugs_found">No bugs found.</string>
+    <string name="crashed">Crashed</string>
+    <string name="no_note">No note</string>
+    <string name="full_screen">Full Screen</string>
+    <string name="time">Time</string>
+    <string name="simulator">Simulator</string>
+    <string name="app">App</string>
+    <string name="show_log">Show Log</string>
+    <string name="hide_log">Hide Log</string>
+    <string name="all">All</string>
+    <string name="status_open">Open</string>
+    <string name="status_in_progress">In Progress</string>
+    <string name="status_fixed">Fixed</string>
+    <string name="untitled_bug">Untitled bug</string>
+    <string name="history_failed">Couldn’t Load Bug History</string>
+    <string name="history_old_server">Your computer is running an old version without bug history. Update and restart the server, then try again.</string>
+    <string name="settings">Settings</string>
+    <string name="appearance">Appearance</string>
+    <string name="appearance_system">System</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_dark">Dark</string>
+    <string name="language">Language</string>
+    <string name="help">Help</string>
+    <string name="send_feedback">Send Feedback</string>
+    <string name="about">About</string>
+    <string name="version">Version</string>
+    <string name="whats_new">What’s New</string>
+    <string name="source_code">Source Code on GitHub</string>
+    <string name="license">License</string>
     <plurals name="areas">
         <item quantity="one">%d area</item>
         <item quantity="other">%d areas</item>
     </plurals>
     <plurals name="saved_areas">
-        <item quantity="one">Saved %d area on your Mac</item>
-        <item quantity="other">Saved %d areas on your Mac</item>
+        <item quantity="one">Saved %d area on your computer</item>
+        <item quantity="other">Saved %d areas on your computer</item>
     </plurals>
     <string-array name="quick_notes">
         <item>Misaligned</item>
@@ -175,6 +210,10 @@
         <item>Thiếu hoặc sai mã simulator</item>
         <item>Tệp scrcpy-server tải về không khớp mã băm</item>
         <item>Đang quay rồi</item>
+        <item>Không có bug này</item>
+        <item>Lỗi trên máy Mac</item>
+        <item>Trạng thái không hợp lệ</item>
+        <item>Báo cáo này không ghi được trạng thái</item>
     </string-array>
     <string-array name="server_text">
         <item>The app has just closed</item>
@@ -191,21 +230,25 @@
         <item>Couldn’t open the app</item>
         <item>Couldn’t connect to the Android emulator</item>
         <item>Couldn’t record the screen</item>
-        <item>Couldn’t download scrcpy-server. Check the Mac’s internet connection.</item>
+        <item>Couldn’t download scrcpy-server. Check the computer’s internet connection.</item>
         <item>Couldn’t shut down the emulator</item>
         <item>Couldn’t read the screen size</item>
         <item>Couldn’t read the app list</item>
         <item>Couldn’t read the simulator list</item>
         <item>The connection to the simulator was lost</item>
         <item>Invalid link</item>
-        <item>This Mac doesn’t have the Android SDK</item>
+        <item>This computer doesn’t have the Android SDK</item>
         <item>The Android emulator is taking too long to start. Try again.</item>
         <item>The Android emulator is off</item>
         <item>The Android emulator isn’t responding</item>
-        <item>Wrong or missing token. Pair with this Mac again.</item>
+        <item>Wrong or missing token. Pair with this computer again.</item>
         <item>The simulator isn’t responding</item>
         <item>Missing or invalid simulator ID</item>
         <item>The scrcpy-server download doesn’t match its hash</item>
         <item>Already recording</item>
+        <item>This bug report no longer exists</item>
+        <item>Something went wrong on the computer</item>
+        <item>Invalid status</item>
+        <item>This report can’t store a status</item>
     </string-array>
 </resources>

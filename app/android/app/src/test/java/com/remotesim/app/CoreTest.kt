@@ -19,6 +19,9 @@ class CoreTest {
 
     @Test fun pairingLink() {
         assertEquals(mac, Pairing.parse(" ${link(mac.json())}\n"))
+        val code = link(mac.json()).substringAfter("d=")
+        assertEquals(mac, Pairing.parse("https://dungkhoai.github.io/remote-simulator/pair/#d=$code"))
+        listOf("https://evil.example/remote-simulator/pair/#d=$code", "http://dungkhoai.github.io/remote-simulator/pair/#d=$code", "https://dungkhoai.github.io/remote-simulator/pair/").forEach { assertNull(it, Pairing.parse(it)) }
         assertNull(Pairing.parse(link(mac.copy(remote = null, mailbox = null).json()))!!.remote)
         assertNull(Pairing.parse(link(mac.copy(lan = listOf("http://10.0.0.2")).json())))
         listOf("", "https://a.b/?d=e30", "remotesim://pair", "remotesim://pair?d=%%", "remotesim://pair?d=e30").forEach { assertNull(it, Pairing.parse(it)) }
@@ -58,5 +61,19 @@ class CoreTest {
         assertArrayEquals(byteArrayOf(0x68, 5), a.pps.single())
         assertThrows(IllegalArgumentException::class.java) { Avcc(byteArrayOf(1, 2, 3)) }
         assertThrows(IllegalArgumentException::class.java) { Avcc(byteArrayOf(1, 100, 0, 42, -1, -31, 0, 90, 1)) }
+    }
+
+    @Test fun bugHistory() {
+        val head = """"id":"2026-a","title":"T","time":"11:43:47 26/12/2026","simulator":"S, Android 17","app":"không xác định","note":"","crash":false,"images":["region-1.jpg","screenshot.jpg"]"""
+        val b = readBugs(org.json.JSONObject("""{"total":2,"bugs":[{$head,"status":"in_progress","regions":["sai màu"]},{$head,"regions":[]}]}"""))
+        assertEquals(listOf(BugStatus.InProgress, BugStatus.Open), b.map { it.status })
+        assertEquals(null, b[0].app)
+        assertEquals(listOf("sai màu"), b[0].regions)
+        val d = readBug(org.json.JSONObject("""{$head,"status":"fixed","path":"/p","markdown":"m","log":"l","regions":[{"note":"n","place":{"x":1,"y":-2,"width":30,"height":40,"unit":"dp"},"image":"region-1.jpg"},{"note":"","place":null,"image":null}]}"""))
+        assertEquals("x 1, y -2, 30 × 40 dp", d.regions[0].place)
+        assertEquals(null, d.regions[1].place)
+        assertEquals(null, d.regions[1].image)
+        assertEquals(BugStatus.Fixed, d.summary.status)
+        assertEquals("abc", bugTime("abc"))
     }
 }

@@ -209,6 +209,24 @@ class Host private constructor(private val macs: Macs, @Volatile private var pai
         val r = post("/rs/bug?device=$id", "title" to title, "note" to note, "regions" to JSONArray(regions), "screenshot" to jpeg.base64())
         JSONObject(String(r)).let { BugResult(it.getString("id"), it.getString("path"), it.getString("markdown"), it.getString("log"), if (it.has("regions")) it.getInt("regions") else null) }
     }
+    suspend fun bugs(): List<BugSummary> = try { withContext(Dispatchers.Default) { readBugs(get("/rs/bugs")) } } catch (e: ApiError) {
+        throw if (e.server == "Không có đường dẫn này") ApiError(res = R.string.history_old_server) else e
+    }
+    suspend fun bug(id: String): BugDetail = withContext(Dispatchers.Default) { readBug(get("/rs/bugs/$id")) }
+    suspend fun setBugStatus(id: String, s: BugStatus) { post("/rs/bugs/$id/status", "status" to s.code) }
+    suspend fun bugImage(id: String, file: String) = call("/rs/bugs/$id/$file")
+}
+
+/** Lịch sử bug. Id chỉ có chữ, số và gạch nối nhưng có thể là chữ có dấu. */
+private fun JSONObject.bugSummary(regions: List<String>) = BugSummary(
+    getString("id"), getString("title"), text("time"), text("simulator"), text("app"), getString("note"), regions, getBoolean("crash"), getJSONArray("images").strings(), BugStatus.entries.firstOrNull { it.code == text("status") } ?: BugStatus.Open)
+fun readBugs(o: JSONObject) = o.getJSONArray("bugs").objects().map { it.bugSummary(it.getJSONArray("regions").strings()) }
+fun readBug(o: JSONObject): BugDetail {
+    val regions = o.getJSONArray("regions").objects().map { r ->
+        val p = r.optJSONObject("place")
+        BugRegionInfo(r.getString("note"), p?.let { "x ${it.getInt("x")}, y ${it.getInt("y")}, ${it.getInt("width")} × ${it.getInt("height")} ${it.getString("unit")}" }, r.text("image"))
+    }
+    return BugDetail(o.bugSummary(regions.map { it.note }), regions, o.getString("path"), o.getString("markdown"), o.getString("log"))
 }
 
 fun ByteArray.base64(): String = Base64.encodeToString(this, Base64.NO_WRAP)

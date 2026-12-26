@@ -45,8 +45,10 @@ data class Pairing(
     companion object {
         fun parse(link: String): Pairing? = runCatching {
             val uri = URI(link.trim())
-            require(uri.scheme == "remotesim")
-            read(JSONObject(String(base64Url(uri.rawQuery.split("&").first { it.startsWith("d=") }.drop(2)))))
+            // Mã QR chứa địa chỉ trang mở app, trang đó gọi app bằng remotesim://. Nhận cả hai.
+            val page = uri.scheme == "https" && uri.host == "dungkhoai.github.io" && uri.path == "/remote-simulator/pair/"
+            require(page || uri.scheme == "remotesim")
+            read(JSONObject(String(base64Url((if (page) uri.rawFragment else uri.rawQuery).split("&").first { it.startsWith("d=") }.drop(2)))))
         }.getOrNull()?.takeIf { p -> (p.lan + listOfNotNull(p.remote)).all { it.startsWith("https://") } }
 
         fun read(o: JSONObject) = Pairing(

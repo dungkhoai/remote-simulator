@@ -6,13 +6,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scan the QR code to pair with your Mac."
+            "value": "Scan the QR code to pair with your computer."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quét mã QR để ghép nối với máy Mac."
+            "value": "Quét mã QR để ghép nối với máy tính."
           }
         }
       }
@@ -22,13 +22,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect to the Mac running the simulator on the same Wi-Fi network."
+            "value": "Connect to the computer running the simulator on the same Wi-Fi network."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kết nối tới máy Mac chạy simulator trong cùng mạng Wi-Fi."
+            "value": "Kết nối tới máy tính chạy simulator trong cùng mạng Wi-Fi."
           }
         }
       }

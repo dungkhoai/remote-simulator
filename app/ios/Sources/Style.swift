@@ -30,6 +30,16 @@ struct RowLabel: View {
     }
 }
 
+/// Hướng dẫn trên GitHub, theo ngôn ngữ đang hiện trong app.
+struct GuideLink<L: View>: View {
+    @ViewBuilder let label: L
+    private var url: URL {
+        let vi = Bundle.main.preferredLocalizations.first?.hasPrefix("vi") == true
+        return URL(string: repository + (vi ? "/blob/main/README.vi.md" : "#readme"))!
+    }
+    var body: some View { Link(destination: url) { label } }
+}
+
 struct Shared: Identifiable { let id = UUID(); let items: [Any] }
 struct ShareSheet: UIViewControllerRepresentable {
     let items: [Any]

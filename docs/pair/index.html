@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Remote Simulator</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f4f5f9; --text: #16181d; --quiet: #5a606c; --blue: #0b5cd6; --line: #d9dce4; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #111318; --text: #e9ebf0; --quiet: #a3a9b6; --blue: #4d8dff; --line: #2d313a; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font: 17px/1.5 system-ui, sans-serif; }
+  main { max-width: 26rem; margin: 0 auto; padding: 18vh 1.5rem 3rem; }
+  h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 .75rem; }
+  p { margin: 0 0 1.5rem; color: var(--quiet); }
+  .button { display: block; width: 100%; padding: .9rem 1rem; border: 0; border-radius: 14px; font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; background: var(--blue); color: #fff; }
+  .button.plain { background: none; color: var(--blue); margin-top: .5rem; }
+  .button:focus-visible, a:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  section { border-top: 1px solid var(--line); margin-top: 1.5rem; padding-top: 1.25rem; font-size: .95rem; }
+  section a { color: var(--blue); }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title"></h1>
+  <p id="text"></p>
+  <div id="actions" hidden>
+    <a class="button" id="open"></a>
+    <button class="button plain" id="copy" type="button"></button>
+  </div>
+  <section><span id="need"></span> <a id="get"></a></section>
+</main>
+<script>
+  // The code after # stays on this phone: browsers never send it, and this page makes no requests.
+  const code = (/^#d=([\w-]+)$/.exec(location.hash) || [])[1];
+  if (location.hash) history.replaceState(null, "", location.pathname);
+  const vi = (navigator.language || "").startsWith("vi"), t = (en, v) => vi ? v : en, $ = id => document.getElementById(id);
+  const android = /Android/i.test(navigator.userAgent);
+  document.documentElement.lang = t("en", "vi");
+  $("need").textContent = t("Don’t have the app yet?", "Chưa có app?");
+  $("get").textContent = android ? t("Download the APK", "Tải tệp APK") : t("See how to install it", "Xem cách cài");
+  $("get").href = "https://github.com/dungkhoai/remote-simulator" + (android ? "/releases/latest/download/remote-simulator.apk" : "#readme");
+  if (code) {
+    const link = "remotesim://pair?d=" + code;
+    const target = android ? "intent://pair?d=" + code + "#Intent;scheme=remotesim;package=com.remotesim.app;end" : link;
+    $("title").textContent = t("Pair this phone with your computer", "Ghép điện thoại này với máy tính");
+    $("text").textContent = t("The app should open by itself. If it doesn’t, tap the button, or copy the link and paste it in the app.", "App sẽ tự mở. Nếu không, hãy bấm nút bên dưới, hoặc sao chép liên kết rồi dán vào app.");
+    $("open").textContent = t("Open Remote Simulator", "Mở Remote Simulator");
+    $("open").href = target;
+    $("copy").textContent = t("Copy Link", "Sao chép liên kết");
+    $("copy").onclick = async () => {
+      try { await navigator.clipboard.writeText(link); $("copy").textContent = t("Copied", "Đã sao chép"); }
+      catch { prompt(t("Copy this link:", "Sao chép liên kết này:"), link); }
+    };
+    $("actions").hidden = false;
+    location.href = target;
+  } else {
+    $("title").textContent = t("Scan the code again", "Hãy quét lại mã");
+    $("text").textContent = t("This page needs the QR code that the server shows on your computer. To see it again, run: remote-simulator qr", "Trang này cần mã QR mà server hiện trên máy tính. Muốn xem lại mã, chạy: remote-simulator qr");
+  }
+</script>
+</body>
+</html>

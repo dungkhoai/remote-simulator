@@ -17,8 +17,8 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         ITSAppUsesNonExemptEncryption: false
-        NSCameraUsageDescription: Scan the QR code to pair with your Mac.
-        NSLocalNetworkUsageDescription: Connect to the Mac running the simulator on the same Wi-Fi network.
+        NSCameraUsageDescription: Scan the QR code to pair with your computer.
+        NSLocalNetworkUsageDescription: Connect to the computer running the simulator on the same Wi-Fi network.
         NSPhotoLibraryAddUsageDescription: Save simulator screenshots and videos.
         NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
         CFBundleURLTypes:
@@ -34,5 +34,5 @@ targets:
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
-        CURRENT_PROJECT_VERSION: 2
-        MARKETING_VERSION: "0.3.0"
+        CURRENT_PROJECT_VERSION: 3
+        MARKETING_VERSION: "0.4.0"

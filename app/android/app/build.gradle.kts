@@ -19,8 +19,8 @@ android {
         minSdk = 26
         // Từ 37, Android bắt xin thêm quyền mới vào được mạng nội bộ.
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.3.0"
+        versionCode = 2
+        versionName = "0.4.0"
     }
     androidResources { localeFilters += listOf("en", "vi") }
     signingConfigs {

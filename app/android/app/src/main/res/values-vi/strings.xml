@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="add_mac">Thêm máy Mac</string>
-    <string name="step_run">Trên máy Mac, mở Terminal và chạy %1$s</string>
+    <string name="add_mac">Thêm máy tính</string>
+    <string name="step_run">Trên máy tính, mở Terminal và chạy %1$s</string>
     <string name="step_scan">Quét mã QR hiện ra trong Terminal</string>
     <string name="camera_needed">Cho phép camera để quét mã</string>
     <string name="allow_camera">Cho phép camera</string>
@@ -10,20 +10,22 @@
     <string name="paste_link">Dán liên kết ghép nối</string>
     <string name="bad_code">Đây không phải mã của Remote Simulator.</string>
     <string name="pair_title">Ghép nối với %1$s?</string>
-    <string name="pair_message">Chỉ ghép nối nếu mã này đến từ máy Mac của bạn.</string>
+    <string name="pair_message">Chỉ ghép nối nếu mã này đến từ máy tính của bạn.</string>
     <string name="pair">Ghép nối</string>
     <string name="cancel">Huỷ</string>
     <string name="unpair">Huỷ ghép nối</string>
     <string name="unpair_title">Huỷ ghép nối với %1$s?</string>
-    <string name="unpair_message">Muốn kết nối lại, bạn phải quét mã QR trên máy Mac này.</string>
-    <string name="macs">Máy Mac</string>
+    <string name="unpair_message">Muốn kết nối lại, bạn phải quét mã QR trên máy tính này.</string>
+    <string name="macs">Máy tính</string>
+    <string name="how_to_use">Cách dùng</string>
+    <string name="guide_url">https://github.com/dungkhoai/remote-simulator/blob/main/README.vi.md</string>
     <string name="connection">Kết nối</string>
     <string name="remote">Từ xa</string>
     <string name="running">Đang bật</string>
     <string name="starting">Đang bật, có thể mất một phút…</string>
     <string name="connecting">Đang kết nối…</string>
     <string name="cant_connect">Không kết nối được</string>
-    <string name="cant_connect_hint">Kiểm tra máy Mac đang bật, có mạng và server đang chạy.</string>
+    <string name="cant_connect_hint">Kiểm tra máy tính đang bật, có mạng và server đang chạy.</string>
     <string name="try_again">Thử lại</string>
     <string name="no_simulators">Chưa có máy ảo</string>
     <string name="no_simulators_hint">Tạo máy ảo trong Xcode hoặc Android Studio rồi kéo xuống để tải lại.</string>
@@ -104,14 +106,14 @@
     <string name="discard">Bỏ</string>
     <string name="save_failed">Chưa lưu được báo cáo</string>
     <string name="marked_bug">Bug khoanh vùng</string>
-    <string name="old_server">Máy Mac đang chạy bản cũ nên không lưu được ghi chú. Cập nhật và chạy lại server rồi bấm Lưu lần nữa, các vùng vẫn còn đây.</string>
+    <string name="old_server">Máy tính đang chạy bản cũ nên không lưu được ghi chú. Cập nhật và chạy lại server rồi bấm Lưu lần nữa, các vùng vẫn còn đây.</string>
     <string name="area">Vùng %1$d</string>
     <string name="delete_area">Xoá vùng</string>
     <string name="done">Xong</string>
     <string name="whats_wrong">Lỗi gì ở vùng này?</string>
     <string name="bug_report">Báo cáo bug</string>
     <string name="share_report">Chia sẻ báo cáo</string>
-    <string name="saved_on_mac">Đã lưu trên máy Mac</string>
+    <string name="saved_on_mac">Đã lưu trên máy tính</string>
     <string name="title">Tiêu đề</string>
     <string name="steps">Các bước gặp lỗi, kết quả mong đợi…</string>
     <string name="draw_hint">Vẽ lên ảnh để chỉ chỗ lỗi</string>
@@ -120,17 +122,50 @@
     <string name="saved_photo">Đã lưu ảnh vào thư viện</string>
     <string name="saved_video">Đã lưu video vào thư viện</string>
     <string name="copied">Đã sao chép</string>
-    <string name="no_address">Không có địa chỉ máy Mac</string>
-    <string name="mac_error">Máy Mac trả lỗi %1$d</string>
-    <string name="error_timeout">Máy Mac không trả lời kịp</string>
-    <string name="error_network">Không tới được máy Mac</string>
-    <string name="error_identity">Chứng chỉ của máy Mac đã đổi. Hãy quét lại mã QR.</string>
+    <string name="no_address">Không có địa chỉ máy tính</string>
+    <string name="mac_error">Máy tính trả lỗi %1$d</string>
+    <string name="error_timeout">Máy tính không trả lời kịp</string>
+    <string name="error_network">Không tới được máy tính</string>
+    <string name="error_identity">Chứng chỉ của máy tính đã đổi. Hãy quét lại mã QR.</string>
     <string name="bad_screenshot">Ảnh chụp bị hỏng</string>
+    <string name="bug_history">Lịch sử bug</string>
+    <string name="no_bugs">Chưa có bug nào</string>
+    <string name="no_bugs_hint">Bug bạn khoanh hoặc báo sẽ hiện ở đây.</string>
+    <string name="search_bugs">Tìm bug</string>
+    <string name="no_bugs_found">Không tìm thấy bug nào.</string>
+    <string name="crashed">Có crash</string>
+    <string name="no_note">Không có ghi chú</string>
+    <string name="full_screen">Toàn màn hình</string>
+    <string name="time">Thời gian</string>
+    <string name="simulator">Máy ảo</string>
+    <string name="app">App</string>
+    <string name="show_log">Hiện log</string>
+    <string name="hide_log">Ẩn log</string>
+    <string name="all">Tất cả</string>
+    <string name="status_open">Chưa sửa</string>
+    <string name="status_in_progress">Đang sửa</string>
+    <string name="status_fixed">Đã sửa</string>
+    <string name="untitled_bug">Bug chưa đặt tên</string>
+    <string name="history_failed">Không tải được lịch sử bug</string>
+    <string name="history_old_server">Máy tính đang chạy bản cũ nên chưa xem được lịch sử bug. Cập nhật và chạy lại server rồi thử lại.</string>
+    <string name="settings">Cài đặt</string>
+    <string name="appearance">Giao diện</string>
+    <string name="appearance_system">Theo hệ thống</string>
+    <string name="appearance_light">Sáng</string>
+    <string name="appearance_dark">Tối</string>
+    <string name="language">Ngôn ngữ</string>
+    <string name="help">Trợ giúp</string>
+    <string name="send_feedback">Góp ý hoặc báo lỗi app</string>
+    <string name="about">Thông tin app</string>
+    <string name="version">Phiên bản</string>
+    <string name="whats_new">Có gì mới</string>
+    <string name="source_code">Mã nguồn trên GitHub</string>
+    <string name="license">Giấy phép</string>
     <plurals name="areas">
         <item quantity="other">%d vùng</item>
     </plurals>
     <plurals name="saved_areas">
-        <item quantity="other">Đã lưu %d vùng trên máy Mac</item>
+        <item quantity="other">Đã lưu %d vùng trên máy tính</item>
     </plurals>
     <string-array name="quick_notes">
         <item>Lệch vị trí</item>
@@ -155,14 +190,14 @@
         <item>Không mở được app</item>
         <item>Không mở được kết nối tới máy ảo Android</item>
         <item>Không quay được màn hình</item>
-        <item>Không tải được scrcpy-server, kiểm tra mạng của máy Mac</item>
+        <item>Không tải được scrcpy-server, kiểm tra mạng của máy tính</item>
         <item>Không tắt được máy ảo</item>
         <item>Không đọc được cỡ màn hình</item>
         <item>Không đọc được danh sách app</item>
         <item>Không đọc được danh sách máy ảo</item>
         <item>Kết nối tới máy ảo bị ngắt</item>
         <item>Liên kết không hợp lệ</item>
-        <item>Máy Mac này chưa có Android SDK</item>
+        <item>Máy tính này chưa có Android SDK</item>
         <item>Máy ảo Android bật quá lâu, hãy thử lại</item>
         <item>Máy ảo Android chưa bật</item>
         <item>Máy ảo Android không trả lời</item>
@@ -171,5 +206,9 @@
         <item>Thiếu hoặc sai mã simulator</item>
         <item>Tệp scrcpy-server tải về không khớp mã băm</item>
         <item>Đang quay rồi</item>
+        <item>Không có bug này</item>
+        <item>Lỗi trên máy tính</item>
+        <item>Trạng thái không hợp lệ</item>
+        <item>Báo cáo này không ghi được trạng thái</item>
     </string-array>
 </resources>

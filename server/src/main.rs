@@ -1,4 +1,4 @@
-//! Server cho app Remote Simulator. Chạy trên máy Mac có máy ảo.
+//! Server cho app Remote Simulator. Chạy trên máy có máy ảo: Mac (iOS và Android) hoặc Linux (chỉ Android).
 //!
 //!   iPhone (Wi-Fi) --TLS, ghim chứng chỉ--> server --> baguette, simctl
 //!   iPhone (4G/5G) --Cloudflare tunnel----> server --> baguette, simctl
@@ -8,6 +8,7 @@ mod device;
 mod live;
 mod mcp;
 mod proc;
+mod service;
 mod setup;
 
 use std::{
@@ -36,12 +37,18 @@ use tokio::{
 
 use android::Phone;
 use device::Device;
-use proc::{Error, Result, command, run};
+use proc::{Error, Result};
 
-/// Chọn câu theo ngôn ngữ của máy Mac: tiếng Việt nếu máy dùng tiếng Việt, còn lại là tiếng Anh.
+pub const LINUX: bool = cfg!(target_os = "linux");
+
+/// Chọn câu theo ngôn ngữ của máy tính: tiếng Việt nếu máy dùng tiếng Việt, còn lại là tiếng Anh.
 pub fn t(en: &'static str, vi: &'static str) -> &'static str {
     static VI: OnceLock<bool> = OnceLock::new();
     let vietnamese = *VI.get_or_init(|| {
+        if LINUX {
+            let set = ["LC_ALL", "LC_MESSAGES", "LANG"].iter().find_map(|k| std::env::var(k).ok().filter(|v| !v.is_empty()));
+            return set.is_some_and(|l| l.starts_with("vi"));
+        }
         let out = std::process::Command::new("defaults").args(["read", "-g", "AppleLanguages"]).output();
         out.is_ok_and(|o| String::from_utf8_lossy(&o.stdout).lines().nth(1).is_some_and(|l| l.trim().trim_matches('"').starts_with("vi")))
     });
@@ -54,38 +61,38 @@ macro_rules! say {
     };
 }
 
-/// Control and test apps in the iOS Simulator and Android Emulator on this Mac from your iPhone.
+/// Control and test apps in the Android Emulator, and on a Mac also the iOS Simulator, from your phone.
 #[derive(Parser)]
 #[command(version)]
 pub struct Options {
     #[command(subcommand)]
     task: Option<Task>,
-    /// Port for the local network. The next port up is used by the tunnel, on this Mac only
-    #[arg(long, default_value_t = 7443, value_parser = clap::value_parser!(u16).range(1..65535))]
+    /// Port for the local network. The next port up is used by the tunnel, on this computer only
+    #[arg(long, global = true, default_value_t = 7443, value_parser = clap::value_parser!(u16).range(1..65535))]
     port: u16,
     /// Local network only
-    #[arg(long)]
+    #[arg(long, global = true)]
     no_tunnel: bool,
     /// Address of your own tunnel, pointing to port + 1
-    #[arg(long)]
+    #[arg(long, global = true)]
     public_origin: Option<String>,
     /// ntfy server where the phone looks up the new address; leave empty to turn it off
-    #[arg(long, default_value = "https://ntfy.sh")]
+    #[arg(long, global = true, default_value = "https://ntfy.sh")]
     mailbox: String,
     /// Video limit in Mbps
-    #[arg(long, default_value_t = 8.0)]
+    #[arg(long, global = true, default_value_t = 8.0)]
     pub max_bitrate: f64,
     /// Where the token and certificate are kept [default: ~/.config/remote-simulator]
-    #[arg(long)]
+    #[arg(long, global = true)]
     config_dir: Option<PathBuf>,
     /// Where bug reports are saved
-    #[arg(long, env = "REMOTE_SIM_REPORTS", default_value_os_t = std::env::home_dir().unwrap_or_default().join("remote-simulator/bug-reports"))]
+    #[arg(long, global = true, env = "REMOTE_SIM_REPORTS", default_value_os_t = std::env::home_dir().unwrap_or_default().join("remote-simulator/bug-reports"))]
     pub reports_dir: PathBuf,
     /// Change the token; every phone has to pair again
-    #[arg(long)]
+    #[arg(long, global = true)]
     reset_token: bool,
     /// Boot this simulator at startup: a UDID, or avd-NAME for Android (can be repeated)
-    #[arg(long, value_name = "ID")]
+    #[arg(long, global = true, value_name = "ID")]
     device: Vec<String>,
 }
 #[derive(Subcommand)]
@@ -98,6 +105,29 @@ enum Task {
         #[arg(long)]
         install: bool,
     },
+    /// Run the server in the background, so you can close Terminal. Run again to restart it or change its options
+    Start {
+        /// Also start it every time you log in to this computer
+        #[arg(long)]
+        login: bool,
+    },
+    /// Stop the background server, and no longer start it at login
+    Stop,
+    /// Show whether the server is running, and its addresses
+    Status,
+    /// Show the pairing QR code of the running server again
+    Qr,
+}
+impl Options {
+    pub fn config(&self) -> PathBuf {
+        self.config_dir.clone().unwrap_or_else(|| std::env::home_dir().unwrap_or_default().join(".config/remote-simulator"))
+    }
+}
+pub fn port_in_use() -> &'static str {
+    t(
+        "The port is in use. If another server is running, stop it first: press Ctrl+C in its window, or run remote-simulator stop.",
+        "Cổng đang bận. Nếu có server khác đang chạy thì tắt nó trước: bấm Ctrl+C ở cửa sổ của nó, hoặc chạy remote-simulator stop.",
+    )
 }
 
 #[derive(Clone)]
@@ -130,6 +160,8 @@ impl App {
         }
         let made = if let Some(name) = android::avd_name(id) {
             Machine::Android(Arc::new(Phone::new(name)?))
+        } else if api::is_udid(id) && LINUX {
+            return Err(Error::http(axum::http::StatusCode::NOT_FOUND, "Không có simulator này"));
         } else if api::is_udid(id) {
             Machine::Ios(Arc::new(Device::new(id.to_uppercase())))
         } else {
@@ -148,6 +180,10 @@ fn routes(app: Arc<App>) -> Router {
         .route("/rs/logs", get(live::logs))
         .route("/rs/launch", post(api::launch))
         .route("/rs/bug", post(api::bug))
+        .route("/rs/bugs", get(api::bugs))
+        .route("/rs/bugs/{id}", get(api::bug_item))
+        .route("/rs/bugs/{id}/status", post(api::bug_status))
+        .route("/rs/bugs/{id}/{file}", get(api::bug_image))
         .route("/rs/repair", post(api::repair))
         .route("/rs/keyboard", get(api::keyboard).post(api::set_keyboard))
         .route("/rs/type", post(api::type_text))
@@ -175,6 +211,10 @@ async fn main() -> ExitCode {
     let outcome = match &opt.task {
         Some(Task::Mcp { reports, install: true }) => mcp::install(reports.as_deref()),
         Some(Task::Mcp { reports, .. }) => mcp::stdio(reports.as_ref().unwrap_or(&opt.reports_dir)).map_err(Into::into),
+        Some(Task::Start { login }) => service::start(&opt, *login).await,
+        Some(Task::Stop) => service::stop(&opt),
+        Some(Task::Status) => service::status(&opt),
+        Some(Task::Qr) => service::qr(&opt),
         None => serve(opt).await,
     };
     if let Err(e) = outcome {
@@ -186,20 +226,21 @@ async fn main() -> ExitCode {
 
 async fn serve(opt: Options) -> std::result::Result<(), Box<dyn std::error::Error + Send + Sync>> {
     setup::install_baguette().await?;
-    let config = opt.config_dir.clone().unwrap_or_else(|| std::env::home_dir().unwrap_or_default().join(".config/remote-simulator"));
+    let config = opt.config();
+    let background = std::env::var_os(service::BACKGROUND).is_some();
     let me = setup::identity(&config, opt.reset_token)?;
     let (port, inner) = (opt.port, opt.port + 1);
     // Giữ cả hai cổng trước khi làm gì khác. Cổng thứ hai chỉ dành cho tunnel trên chính máy này.
     let bind = |ip: [u8; 4], port| TcpListener::bind(SocketAddr::from((ip, port))).and_then(|l| l.set_nonblocking(true).map(|_| l));
     let (Ok(outer), Ok(local)) = (bind([0; 4], port), bind([127, 0, 0, 1], inner)) else {
-        return Err(t("The port is in use. If an older server is still running, stop it first.", "Cổng đang bận. Nếu server cũ còn chạy thì tắt nó trước.").into());
+        return Err(port_in_use().into());
     };
 
     let mailbox = opt.mailbox.trim_end_matches('/').to_owned();
     // Địa chỉ riêng thì cố định, không cần hộp thư.
     let mailbox = Some(mailbox).filter(|m| m.starts_with("https://") && !opt.no_tunnel && opt.public_origin.is_none());
     let app = Arc::new(App {
-        name: run("scutil").args(["--get", "LocalHostName"]).text().await.map_err(|e| e.message)?.trim().to_owned(),
+        name: setup::computer_name().await?,
         public: Mutex::new(opt.public_origin.clone()),
         mailbox,
         token_hash: Sha256::digest(&me.token).into(),
@@ -210,7 +251,10 @@ async fn serve(opt: Options) -> std::result::Result<(), Box<dyn std::error::Erro
     let tls = RustlsConfig::from_config(Arc::new(me.tls.clone()));
     tokio::spawn(axum_server::from_tcp_rustls(outer, tls)?.handle(handle.clone()).serve(routes(app.clone()).into_make_service()));
     tokio::spawn(axum_server::from_tcp(local)?.handle(handle.clone()).serve(routes(app.clone()).into_make_service()));
-    let _awake = command("caffeinate").args(["-i", "-w", &std::process::id().to_string()]).spawn(); // Mac không ngủ khi server đang chạy
+    let _awake = setup::stay_awake(background);
+    if LINUX && !android::has_sdk() {
+        say!("The Android SDK was not found, so no emulators will be listed. Install Android Studio, or set ANDROID_HOME.", "Không thấy Android SDK nên danh sách máy ảo sẽ trống. Hãy cài Android Studio, hoặc đặt ANDROID_HOME.");
+    }
 
     let (quit, quitting) = watch::channel(false);
     let mut link_task = None;
@@ -233,12 +277,18 @@ async fn serve(opt: Options) -> std::result::Result<(), Box<dyn std::error::Erro
     let lan = setup::lan(&app.name, port).await;
     let link = setup::pairing_link(&app, &me, &lan);
     setup::write_private(&config.join("pairing-link"), &link)?;
-    setup::print_qr(&link)?;
+    if background {
+        // Đầu ra đi vào tệp log, không để mã ghép nối ở đó.
+        say!("Ready.", "Sẵn sàng.");
+    } else {
+        setup::print_qr(&link)?;
+    }
     let (lan, remote, reports) = (lan.join("  "), app.public.lock().unwrap().clone().unwrap_or("–".into()), app.opt.reports_dir.display());
-    say!(
-        "\nOpen Remote Simulator on your phone and scan the code above.\n  Wi-Fi:   {lan}\n  Remote:  {remote}\n  Bugs:    {reports}\nThis code gives full control of the simulators, so do not share it. Press Ctrl+C to stop.",
-        "\nMở app Remote Simulator trên điện thoại và quét mã trên.\n  Wi-Fi:     {lan}\n  Từ xa:     {remote}\n  Báo bug:   {reports}\nMã này cho toàn quyền điều khiển máy ảo, đừng chia sẻ. Ctrl+C để dừng."
-    );
+    if !background { say!(
+        "\nOpen Remote Simulator on your phone and scan the code above.\n  Wi-Fi:   {lan}\n  Remote:  {remote}\n  Bugs:    {reports}\nThis code gives full control of the simulators, so do not share it. Press Ctrl+C to stop.\nTo keep it running after you close Terminal: press Ctrl+C, then run {} start",
+        "\nMở app Remote Simulator trên điện thoại và quét mã trên.\n  Wi-Fi:     {lan}\n  Từ xa:     {remote}\n  Báo bug:   {reports}\nMã này cho toàn quyền điều khiển máy ảo, đừng chia sẻ. Ctrl+C để dừng.\nMuốn đóng Terminal mà server vẫn chạy: Ctrl+C rồi chạy {} start",
+        mcp::shell_word(&mcp::launcher())
+    ); }
 
     // Chỉ trỏ tới tệp token, không in token ra màn hình.
     let (token, setup) = (mcp::shell_word(&std::path::absolute(config.join("token"))?.to_string_lossy()), mcp::shell_word(&mcp::launcher()));

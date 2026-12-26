@@ -2,7 +2,15 @@
 
 [English](README.md) | **Tiếng Việt**
 
-Điều khiển và test app trên iOS Simulator và máy ảo Android của máy Mac bằng iPhone hoặc điện thoại Android. App hiện simulator toàn màn hình, công cụ nằm trong một nút nổi kéo được.
+Cầm điện thoại để dùng và test app đang chạy trong máy ảo trên máy tính. App trên điện thoại hiện máy ảo toàn màn hình, gửi thao tác chạm sang, và có công cụ để đo, ghi lại và báo bug.
+
+| Máy tính | iOS Simulator | Máy ảo Android |
+| --- | --- | --- |
+| Mac chip Apple | Có | Có |
+| Linux, x86_64 | Không, Apple chỉ làm cho macOS | Có |
+| Windows | Không | Chưa có |
+
+Điện thoại có thể là iPhone hoặc Android.
 
 <table>
   <tr>
@@ -27,9 +35,9 @@
   </tr>
 </table>
 
-## Cài server trên máy Mac
+## Cài server trên máy tính
 
-Cần chip Apple và Xcode. Một lệnh cài hết phần còn lại:
+Trên Mac cần chip Apple và Xcode. Trên Linux cần Android SDK, có sẵn khi cài Android Studio. Một lệnh cài hết phần còn lại:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/dungkhoai/remote-simulator/main/install.sh | sh
@@ -41,7 +49,21 @@ Sau đó chạy, server in ra mã QR:
 remote-simulator
 ```
 
-Lần chạy đầu có tải Baguette (46 MB, có kiểm tra mã băm). Muốn cập nhật thì chạy lại lệnh cài. Muốn chạy từ mã nguồn thì cài Rust (`brew install rust`) rồi dùng `./start.sh`.
+Quét mã bằng app, hoặc bằng camera của điện thoại hay app QR bất kỳ, app sẽ tự mở.
+
+Muốn đóng Terminal mà server vẫn chạy thì cho chạy nền:
+
+| Lệnh | Tác dụng |
+| --- | --- |
+| `remote-simulator start` | Chạy nền tới khi bạn đăng xuất, bị lỗi thì tự chạy lại. Nhận các tuỳ chọn bên dưới; chạy lại lệnh để đổi |
+| `remote-simulator start --login` | Tự chạy cả mỗi lần đăng nhập |
+| `remote-simulator status` | Cho biết server có đang chạy không, và địa chỉ |
+| `remote-simulator qr` | Hiện lại mã QR |
+| `remote-simulator stop` | Dừng, và không tự chạy khi đăng nhập nữa |
+
+Chế độ này dùng launchd trên Mac và systemd trên Linux. Máy Linux chỉ vào qua SSH thì chạy thêm `loginctl enable-linger` một lần, để server không tắt khi bạn thoát.
+
+Trên Mac, lần chạy đầu có tải Baguette (46 MB, có kiểm tra mã băm). Muốn cập nhật thì chạy lại lệnh cài. Muốn chạy từ mã nguồn thì cài Rust (`brew install rust`) rồi dùng `./start.sh`.
 
 ## Cài app lên điện thoại Android
 
@@ -60,17 +82,18 @@ Muốn tự build thì mở `app/android` bằng Android Studio rồi bấm Run.
 ## Cài app lên iPhone
 
 ```sh
-cd app/ios && xcodegen generate && open RemoteSimulator.xcodeproj
+git clone https://github.com/dungkhoai/remote-simulator.git
+cd remote-simulator/app/ios && xcodegen generate && open RemoteSimulator.xcodeproj
 ```
 
-Trong Xcode, chọn Team ở mục Signing & Capabilities, đổi Bundle Identifier nếu bị trùng, chọn iPhone rồi bấm Run. Mở app và quét mã QR. Nút máy tính ở góc trên để thêm và chuyển giữa nhiều máy Mac.
+Trong Xcode, chọn Team ở mục Signing & Capabilities, đổi Bundle Identifier nếu bị trùng, chọn iPhone rồi bấm Run. Mở app và quét mã QR. Nút máy tính ở góc trên bên trái để thêm và chuyển giữa nhiều máy tính.
 
 ## Máy ảo Android
 
-Nếu máy Mac có Android SDK (cài kèm Android Studio), các máy ảo Android hiện chung trong danh sách và dùng được mọi công cụ bên dưới. Khác biệt:
+Nếu máy tính có Android SDK (cài kèm Android Studio), các máy ảo Android hiện trong danh sách và dùng được mọi công cụ bên dưới. Khác biệt:
 
 - Có thêm nút Back, số đo tính bằng dp thay cho pt.
-- Máy ảo chạy không có cửa sổ trên máy Mac, và vẫn chạy khi server dừng, giống máy ảo iOS.
+- Máy ảo chạy không có cửa sổ trên máy tính, và vẫn chạy khi server dừng, giống máy ảo iOS.
 - Chỉ có máy ảo, chưa có điện thoại Android cắm cáp.
 - Danh sách app hiện theo tên gói.
 - Trước Android 14, video quay tự dừng sau 3 phút.
@@ -81,8 +104,8 @@ Lần kết nối đầu có tải scrcpy-server (0,7 MB, có kiểm tra mã bă
 
 | | Đường đi | Khi nào |
 | --- | --- | --- |
-| Cùng Wi-Fi | Thẳng từ điện thoại tới máy Mac, mã hoá, ghim chứng chỉ theo mã QR | Luôn được ưu tiên |
-| Khác mạng | Qua Cloudflare Tunnel, không cần tài khoản hay mở cổng | Khi không tới được máy Mac trong Wi-Fi |
+| Cùng Wi-Fi | Thẳng từ điện thoại tới máy tính, mã hoá, ghim chứng chỉ theo mã QR | Luôn được ưu tiên |
+| Khác mạng | Qua Cloudflare Tunnel, không cần tài khoản hay mở cổng | Khi không tới được máy tính trong Wi-Fi |
 
 Địa chỉ Cloudflare miễn phí đổi mỗi lần server khởi động lại. Server để địa chỉ mới, có chữ ký, vào một hộp thư trên ntfy.sh có tên suy ra từ token; app tự đọc nên không phải quét lại mã.
 
@@ -94,7 +117,7 @@ Khi đi qua Cloudflare, họ giải mã được dữ liệu trên đường tru
 | --- | --- |
 | Điều khiển | Chạm, vuốt, chụm hai ngón, về màn hình chính, đa nhiệm, khoá, xoay, bàn phím, mở app hoặc liên kết |
 | Đo | Thước đo theo point, mã màu, lưới 8 pt, khung hình/giây, CPU và RAM của app đang mở |
-| Ghi lại | Chụp ảnh, quay video, log trực tiếp, khoanh bug theo vùng, báo bug |
+| Ghi lại | Chụp ảnh, quay video, log trực tiếp, khoanh bug theo vùng, báo bug, lịch sử bug |
 
 **Bàn phím** có hai cách nhập:
 
@@ -105,11 +128,17 @@ Khi đi qua Cloudflare, họ giải mã được dữ liệu trên đường tru
 
 Cả hai kiểu báo bug lưu vào `~/remote-simulator/bug-reports` (hoặc `bug-reports/` cạnh mã nguồn khi chạy `./start.sh`): `report.md`, ảnh đã khoanh, log 2 phút gần nhất và file crash trong 15 phút gần nhất nếu có.
 
+**Lịch sử bug** liệt kê các báo cáo đã lưu trên máy tính. Có thể tìm, lọc, mở xem ảnh và log, chia sẻ, và đổi trạng thái: Chưa sửa, Đang sửa, Đã sửa. Trạng thái là một dòng trong `report.md`.
+
 ## Cho agent đọc bug (MCP)
 
-Hai công cụ, chỉ đọc: `list_bugs` (danh sách, lọc được theo app hoặc nền tảng) và `get_bug` (báo cáo, ảnh từng vùng, ảnh toàn màn hình, cuối log).
+Có ba công cụ:
 
-Trên cùng máy Mac, server không cần đang chạy:
+- `list_bugs`: danh sách, lọc được theo app, nền tảng hoặc trạng thái.
+- `get_bug`: báo cáo, ảnh từng vùng, ảnh toàn màn hình, cuối log.
+- `set_bug_status`: đánh dấu bug chưa sửa, đang sửa hoặc đã sửa. Không đổi gì khác.
+
+Trên cùng máy tính, server không cần đang chạy:
 
 ```sh
 remote-simulator mcp --install
@@ -136,19 +165,20 @@ Token này cho toàn quyền điều khiển simulator, chỉ đưa cho agent b�
 
 ## Cần biết
 
-- Mã QR cho toàn quyền điều khiển simulator, đừng chia sẻ. Token và khoá nằm ở `~/.config/remote-simulator`.
+- Mã QR cho toàn quyền điều khiển simulator, đừng chia sẻ. Mã là liên kết tới một trang trong kho mã này để mở app. Phần bí mật nằm sau dấu `#`, điện thoại không gửi phần đó lên mạng. Token và khoá nằm ở `~/.config/remote-simulator`.
 - `print()` không vào log hệ thống nên không hiện trong mục Log. Dùng `Logger` hoặc `NSLog`.
 - Vừa chuyển app thì mục log, CPU và báo bug có thể còn ghi app cũ trong vài giây, vì iOS báo chậm.
 - Số khung/s là ước lượng từ luồng hình, đứng yên thì về gần 0.
 - iPhone Duo không hiện trong danh sách.
-- CPU và RAM đo trên máy Mac, chỉ để so sánh tương đối, không thay cho số đo trên điện thoại thật.
+- CPU và RAM của app iOS đo trên máy Mac, chỉ để so sánh tương đối, không thay cho số đo trên điện thoại thật.
 - Mở Device Hub của Xcode 27 thì nút Home, khoá có thể không ăn, đôi khi cả cảm ứng, và chỉ gửi được chữ không dấu. App sẽ báo; bấm Sửa thì hết nhưng các app đang mở trong simulator bị đóng.
 
 ## Cấu trúc
 
-- `server/`: server viết bằng Rust. `main.rs` là tuỳ chọn và đường dẫn, `setup.rs` là token, chứng chỉ, tunnel và mã QR, `live.rs` là luồng hình, cảm ứng và log, `api.rs` là công cụ và báo bug, `android.rs` là phần riêng của Android, `mcp.rs` là MCP.
+- `server/`: server viết bằng Rust. `main.rs` là tuỳ chọn và đường dẫn, `setup.rs` là token, chứng chỉ, tunnel và mã QR, `service.rs` là chế độ chạy nền, `live.rs` là luồng hình, cảm ứng và log, `api.rs` là công cụ và báo bug, `android.rs` là phần riêng của Android, `mcp.rs` là MCP.
 - Baguette 0.6.2: lấy hình H.264 và gửi cảm ứng. Đã ghim phiên bản vì nó dùng API riêng của Apple; sau khi cập nhật Xcode hãy thử lại.
 - scrcpy-server 5.2: phần tương tự cho Android. Giao thức của nó đổi theo phiên bản nên cũng được ghim.
+- `docs/pair/`: trang mở app sau khi quét mã QR, đăng bằng GitHub Pages.
 - `app/ios/`: app iPhone viết bằng SwiftUI, dự án sinh từ `project.yml`.
 - `app/android/`: app Android viết bằng Kotlin và Jetpack Compose.
 

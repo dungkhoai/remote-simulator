@@ -4,7 +4,7 @@ use std::{collections::HashMap, path::Path, sync::Arc, time::Duration};
 use axum::{
     Json,
     body::{Body, Bytes},
-    extract::{FromRequestParts, Query, RawPathParams, Request, State},
+    extract::{FromRequestParts, Path as UrlPath, Query, RawPathParams, Request, State},
     http::{StatusCode, header, request::Parts},
     middleware::Next,
     response::{IntoResponse, Response},
@@ -111,7 +111,8 @@ pub async fn boot(m: &Machine) -> Result<()> {
     }
 }
 pub async fn grid() -> Result<Response> {
-    let (ios, android) = tokio::join!(simulators(), android::list());
+    let ios = async { if crate::LINUX { Ok(vec![]) } else { simulators().await } };
+    let (ios, android) = tokio::join!(ios, android::list());
     let mut all = ios?;
     all.extend(android);
     all.sort_by_key(|d| d["state"] != "Booted");
@@ -321,6 +322,31 @@ pub async fn repair(Target(dev): Target) -> Result<Response> {
     Ok(ok())
 }
 
+// ── Lịch sử bug ─────────────────────────────────────────────────────
+/// Đọc tệp ở luồng riêng vì có thể có hàng trăm báo cáo.
+async fn reports<T: Send + 'static>(app: Arc<App>, f: impl FnOnce(&Path) -> T + Send + 'static) -> Result<T> {
+    tokio::task::spawn_blocking(move || f(&app.opt.reports_dir)).await.map_err(|_| Error::http(StatusCode::INTERNAL_SERVER_ERROR, "Lỗi trên máy Mac"))
+}
+fn no_bug() -> Error {
+    Error::http(StatusCode::NOT_FOUND, "Không có bug này")
+}
+pub async fn bugs(State(app): State<Arc<App>>) -> Result<Response> {
+    Ok(Json(reports(app, mcp::history).await?).into_response())
+}
+pub async fn bug_item(State(app): State<Arc<App>>, UrlPath(id): UrlPath<String>) -> Result<Response> {
+    reports(app, move |r| mcp::history_item(r, &id)).await?.map(|b| Json(b).into_response()).ok_or_else(no_bug)
+}
+pub async fn bug_status(State(app): State<Arc<App>>, UrlPath(id): UrlPath<String>, body: Bytes) -> Result<Response> {
+    let new = text(&parse(&body)?["status"]).to_owned();
+    reports(app, move |r| mcp::set_status(r, &id, &new)).await?.map_err(Error::bad)?;
+    Ok(ok())
+}
+pub async fn bug_image(State(app): State<Arc<App>>, UrlPath((id, file)): UrlPath<(String, String)>) -> Result<Response> {
+    let jpeg = reports(app, move |r| mcp::history_image(r, &id, &file)).await?.ok_or_else(no_bug)?;
+    // Ảnh của một báo cáo không bao giờ đổi.
+    Ok(([(header::CONTENT_TYPE, "image/jpeg"), (header::CACHE_CONTROL, "private, max-age=86400, immutable")], jpeg).into_response())
+}
+
 /// MCP kiểu Streamable HTTP, mỗi yêu cầu một câu trả lời JSON.
 pub async fn mcp_http(State(app): State<Arc<App>>, body: Bytes) -> Response {
     let reply = tokio::task::spawn_blocking(move || mcp::respond(&app.opt.reports_dir, serde_json::from_slice(&body).unwrap_or(Value::Null))).await;
@@ -475,6 +501,7 @@ pub async fn bug(State(app): State<Arc<App>>, Target(dev): Target, body: Bytes) 
         format!("# {title}"),
         String::new(),
         format!("- Thời gian: {}", now.format("%H:%M:%S %d/%m/%Y")),
+        mcp::NEW_STATUS.into(),
         format!("- Simulator: {}", device),
         format!("- App: {}", name.unwrap_or("không xác định".into())),
         format!("- Log: app.log ({} dòng, 2 phút gần nhất)", lines.len()),

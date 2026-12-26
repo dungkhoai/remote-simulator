@@ -23,6 +23,7 @@ use tokio::{
 };
 
 use crate::{
+    LINUX,
     device::{Audience, Outbox, Recording},
     live::Pipe,
     proc::{Error, Result, Run, command, run},
@@ -47,12 +48,15 @@ fn sdk() -> Option<&'static Sdk> {
     static SDK: OnceLock<Option<Sdk>> = OnceLock::new();
     SDK.get_or_init(|| {
         let (home, var) = (std::env::home_dir()?, |k: &str| std::env::var_os(k).map(PathBuf::from));
-        let roots = [var("ANDROID_HOME"), var("ANDROID_SDK_ROOT"), Some(home.join("Library/Android/sdk"))];
+        let roots = [var("ANDROID_HOME"), var("ANDROID_SDK_ROOT"), Some(home.join(if LINUX { "Android/Sdk" } else { "Library/Android/sdk" }))];
         let root = roots.into_iter().flatten().find(|r| r.join("platform-tools/adb").is_file() && r.join("emulator/emulator").is_file())?;
         let avds = var("ANDROID_AVD_HOME").unwrap_or_else(|| home.join(".android/avd"));
         Some(Sdk { adb: root.join("platform-tools/adb"), emulator: root.join("emulator/emulator"), avds })
     })
     .as_ref()
+}
+pub fn has_sdk() -> bool {
+    sdk().is_some()
 }
 fn adb() -> Result<Run> {
     sdk().map(|s| run(&s.adb)).ok_or_else(|| Error::command("Máy Mac này chưa có Android SDK"))
@@ -192,8 +196,18 @@ impl Phone {
             std::fs::create_dir_all(data())?;
             let log = std::fs::File::create(data().join("emulator.log"))?;
             // Nhóm tiến trình riêng: máy ảo vẫn chạy khi server dừng, giống máy ảo iOS.
-            let spawned = Command::new(&sdk.emulator)
-                .args(["-avd", &self.name, "-no-window", "-no-audio", "-no-boot-anim", "-gpu", "host"])
+            // systemd dừng mọi tiến trình của dịch vụ, nên máy ảo phải nằm ngoài dịch vụ đó.
+            let mut emulator = if LINUX && std::env::var_os(crate::service::BACKGROUND).is_some() {
+                let mut c = Command::new("systemd-run");
+                c.args(["--user", "--scope", "--quiet"]).arg(&sdk.emulator);
+                c
+            } else {
+                Command::new(&sdk.emulator)
+            };
+            // Linux không có màn hình thì không dùng được card đồ hoạ.
+            let screen = !LINUX || ["DISPLAY", "WAYLAND_DISPLAY"].iter().any(|k| std::env::var_os(k).is_some());
+            let spawned = emulator
+                .args(["-avd", &self.name, "-no-window", "-no-audio", "-no-boot-anim", "-gpu", if screen { "host" } else { "swiftshader_indirect" }])
                 .stdin(Stdio::null())
                 .stdout(log.try_clone()?)
                 .stderr(log)

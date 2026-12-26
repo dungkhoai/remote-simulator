@@ -23,7 +23,7 @@ use tokio::{
 };
 
 use crate::{
-    App,
+    App, LINUX,
     proc::{command, run, stop},
     say,
 };
@@ -46,7 +46,7 @@ pub fn adopt_old_folders(home: &Path) {
 }
 
 pub fn data() -> PathBuf {
-    std::env::home_dir().unwrap_or_default().join("Library/Application Support/remote-simulator")
+    std::env::home_dir().unwrap_or_default().join(if LINUX { ".local/share/remote-simulator" } else { "Library/Application Support/remote-simulator" })
 }
 pub fn baguette() -> &'static Path {
     static P: OnceLock<PathBuf> = OnceLock::new();
@@ -58,7 +58,8 @@ pub fn hex(b: impl AsRef<[u8]>) -> String {
 
 /// Tải đúng bản đã ghim và kiểm tra mã băm trước khi giải nén.
 pub async fn install_baguette() -> Any<()> {
-    if baguette().exists() {
+    // Baguette chỉ dùng cho máy ảo iOS.
+    if LINUX || baguette().exists() {
         return Ok(());
     }
     say!("Downloading Baguette {VERSION} (46 MB, first run only)...", "Tải Baguette {VERSION} (46 MB, chỉ lần đầu)...");
@@ -159,9 +160,17 @@ pub async fn announce(app: Arc<App>, base: String, token: String) {
 /// nên chờ tới khi có bản ghi. Hỏi thẳng 1.1.1.1 để không làm bẩn bộ nhớ DNS của mạng này.
 async fn wait_for_dns(url: &str) {
     let host = url.trim_start_matches("https://");
+    let over_https = format!("https://1.1.1.1/dns-query?name={host}&type=A");
     for _ in 0..8 {
-        let found = run("dig").args(["+short", "+time=2", "+tries=1", "@1.1.1.1", host]).lenient().limit(4).text().await;
-        if found.is_ok_and(|ip| ip.lines().any(|l| l.parse::<std::net::Ipv4Addr>().is_ok())) {
+        // Linux thường không có sẵn dig.
+        let found = if LINUX {
+            let answer = run("curl").args(["-fsS", "-m", "4", "-H", "accept: application/dns-json", &over_https]).lenient().limit(5).text().await;
+            answer.is_ok_and(|a| a.contains("\"Answer\""))
+        } else {
+            let answer = run("dig").args(["+short", "+time=2", "+tries=1", "@1.1.1.1", host]).lenient().limit(4).text().await;
+            answer.is_ok_and(|ip| ip.lines().any(|l| l.parse::<std::net::Ipv4Addr>().is_ok()))
+        };
+        if found {
             return sleep(Duration::from_secs(5)).await; // DNS của các nhà mạng thấy bản ghi chậm hơn một chút
         }
         sleep(Duration::from_secs(2)).await;
@@ -172,7 +181,8 @@ pub async fn tunnel(app: Arc<App>, port: u16, first: Arc<Notify>, mut quit: watc
     let address = Regex::new(r"https://[a-z0-9-]+\.trycloudflare\.com").unwrap();
     loop {
         let Ok(mut child) = command("cloudflared").args(["tunnel", "--no-autoupdate", "--url", &format!("http://127.0.0.1:{port}")]).stderr(Stdio::piped()).spawn() else {
-            say!("cloudflared is not installed, so only Wi-Fi will work. To install it: brew install cloudflared", "Chưa có cloudflared nên chỉ dùng được Wi-Fi. Cài bằng: brew install cloudflared");
+            let how = if LINUX { "https://github.com/cloudflare/cloudflared/releases" } else { "brew install cloudflared" };
+            say!("cloudflared is not installed, so only the local network will work. To install it: {how}", "Chưa có cloudflared nên chỉ dùng được trong cùng mạng. Cài bằng: {how}");
             return first.notify_one();
         };
         let mut lines = BufReader::new(child.stderr.take().unwrap()).lines();
@@ -197,15 +207,41 @@ pub async fn tunnel(app: Arc<App>, port: u16, first: Arc<Notify>, mut quit: watc
 }
 
 // ── Mã QR ───────────────────────────────────────────────────────────
+pub async fn computer_name() -> Any<String> {
+    let name = if LINUX { fs::read_to_string("/proc/sys/kernel/hostname")? } else { run("scutil").args(["--get", "LocalHostName"]).text().await.map_err(|e| e.message)? };
+    Ok(name.trim().split('.').next().unwrap_or_default().to_owned())
+}
+/// Máy không tự ngủ khi server đang chạy. Chạy nền thì không làm cạn pin: Mac chỉ giữ thức lúc cắm điện, laptop Linux thì không giữ.
+pub fn stay_awake(background: bool) -> Option<tokio::process::Child> {
+    let pid = std::process::id().to_string();
+    if !LINUX {
+        return command("caffeinate").args([if background { "-s" } else { "-i" }, "-w", &pid]).spawn().ok();
+    }
+    let battery = fs::read_dir("/sys/class/power_supply").into_iter().flatten().flatten().any(|f| f.file_name().to_string_lossy().starts_with("BAT"));
+    if background && battery {
+        return None;
+    }
+    let hold = ["--what=idle", "--who=remote-simulator", "--why=The server is running", "tail", "-f", "/dev/null", "--pid", &pid];
+    command("systemd-inhibit").args(hold).spawn().ok()
+}
 pub async fn lan(name: &str, port: u16) -> Vec<String> {
-    let out = run("ifconfig").text().await.unwrap_or_default();
+    let out = if LINUX {
+        // Bỏ các mạng ảo của Docker và máy ảo, điện thoại không tới được.
+        let all = run("ip").args(["-4", "-o", "addr", "show"]).text().await.unwrap_or_default();
+        let real = |l: &&str| !["docker", "br-", "virbr", "veth"].iter().any(|v| l.split_whitespace().nth(1).is_some_and(|n| n.starts_with(v)));
+        all.lines().filter(real).collect::<Vec<_>>().join("\n")
+    } else {
+        run("ifconfig").text().await.unwrap_or_default()
+    };
     let ip = Regex::new(r"inet (\d+\.\d+\.\d+\.\d+)").unwrap();
     let ips = ip.captures_iter(&out).map(|c| c[1].to_owned()).filter(|i| !i.starts_with("127.") && !i.starts_with("169.254.")).take(2);
     std::iter::once(format!("{name}.local")).chain(ips).map(|h| format!("https://{h}:{port}")).collect()
 }
+/// Trang mở app, để quét bằng camera hay app QR nào cũng được. Phần sau dấu # không bao giờ được gửi lên mạng.
+pub const PAIR_PAGE: &str = "https://dungkhoai.github.io/remote-simulator/pair/";
 pub fn pairing_link(app: &App, me: &Identity, lan: &[String]) -> String {
     let d = json!({"n": app.name, "t": me.token, "f": me.fingerprint, "l": lan, "p": *app.public.lock().unwrap(), "m": app.mailbox});
-    format!("remotesim://pair?d={}", URL_SAFE_NO_PAD.encode(d.to_string()))
+    format!("{PAIR_PAGE}#d={}", URL_SAFE_NO_PAD.encode(d.to_string()))
 }
 /// Vẽ bằng chữ đen trên nền trắng cố định, để quét được dù Terminal nền sáng hay tối.
 pub fn print_qr(link: &str) -> Any<()> {

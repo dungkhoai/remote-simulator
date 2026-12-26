@@ -1,5 +1,6 @@
 package com.remotesim.app
 
+import android.widget.Toast
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues
@@ -8,7 +9,10 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.activity.enableEdgeToEdge
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,6 +32,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -40,9 +45,16 @@ import java.io.File
 
 val MarkRed = Color(0xFFFF3B30)
 
+@Composable fun isDark() = when (Appearance.current) { Appearance.System -> isSystemInDarkTheme(); Appearance.Light -> false; Appearance.Dark -> true }
+
 @Composable fun AppTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
+    val dark = isDark()
     val context = LocalContext.current
+    // Biểu tượng trên thanh trạng thái phải theo nền của app, không theo hệ thống.
+    LaunchedEffect(dark) {
+        val style = if (dark) SystemBarStyle.dark(0) else SystemBarStyle.light(0, 0)
+        (context as? ComponentActivity)?.enableEdgeToEdge(style, style)
+    }
     val colors = when {
         Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         // Trước Android 12 không có màu theo hình nền: dùng xanh dương của app với nền xám trung tính.
@@ -92,6 +104,14 @@ val MarkRed = Color(0xFFFF3B30)
     )
 }
 
+/** Máy không có trình duyệt thì chép địa chỉ. */
+fun Context.openGuide() = openWeb(getString(R.string.guide_url))
+fun Context.openWeb(url: String) {
+    runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.onFailure {
+        copy(url)
+        Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
+    }
+}
 fun Context.copy(text: String) = getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Remote Sim", text))
 
 /** Tệp tạm để chia sẻ, dọn bớt tệp của những lần trước. */

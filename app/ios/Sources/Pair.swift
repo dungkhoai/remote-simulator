@@ -36,6 +36,7 @@ struct PairView: View {
                         if invalid { Label("Đây không phải mã của Remote Simulator.", systemImage: "exclamationmark.circle").foregroundStyle(.red).font(.subheadline) }
                         PasteButton(payloadType: String.self) { s in Task { @MainActor in handle(s.first ?? "") } }.buttonBorderShape(.capsule)
                         Text("Hoặc dán liên kết ghép nối").font(.footnote).foregroundStyle(.secondary)
+                        GuideLink { Text("Cách dùng") }.font(.subheadline).padding(.top, 8)
                     }
                 }.padding()
             }

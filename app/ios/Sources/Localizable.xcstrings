@@ -61,6 +61,22 @@
         }
       }
     },
+    "App": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App"
+          }
+        }
+      }
+    },
     "App vừa đóng": {
       "extractionState": "manual",
       "localizations": {
@@ -106,6 +122,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "App đã cài"
+          }
+        }
+      }
+    },
+    "Bug bạn khoanh hoặc báo sẽ hiện ở đây.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugs you mark or report appear here."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bug bạn khoanh hoặc báo sẽ hiện ở đây."
+          }
+        }
+      }
+    },
+    "Bug chưa đặt tên": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untitled bug"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bug chưa đặt tên"
           }
         }
       }
@@ -219,6 +267,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Báo cáo kèm log 2 phút gần nhất, file crash nếu có, phiên bản app và máy ảo."
+          }
+        }
+      }
+    },
+    "Báo cáo này không ghi được trạng thái": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This report can’t store a status"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Báo cáo này không ghi được trạng thái"
           }
         }
       }
@@ -351,6 +415,22 @@
         }
       }
     },
+    "Chưa có bug nào": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Bugs Yet"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có bug nào"
+          }
+        }
+      }
+    },
     "Chưa có log": {
       "localizations": {
         "en": {
@@ -416,6 +496,22 @@
         }
       }
     },
+    "Chưa sửa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa sửa"
+          }
+        }
+      }
+    },
     "Chưa xác định được app đang mở": {
       "extractionState": "manual",
       "localizations": {
@@ -470,13 +566,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only pair if this code came from your own Mac."
+            "value": "Only pair if this code came from your own computer."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chỉ ghép nối nếu mã này đến từ máy Mac của bạn."
+            "value": "Chỉ ghép nối nếu mã này đến từ máy tính của bạn."
           }
         }
       }
@@ -513,6 +609,22 @@
         }
       }
     },
+    "Cài đặt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt"
+          }
+        }
+      }
+    },
     "Các bước gặp lỗi, kết quả mong đợi…": {
       "localizations": {
         "en": {
@@ -525,6 +637,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Các bước gặp lỗi, kết quả mong đợi…"
+          }
+        }
+      }
+    },
+    "Cách dùng": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to Use"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cách dùng"
+          }
+        }
+      }
+    },
+    "Có crash": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crashed"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có crash"
+          }
+        }
+      }
+    },
+    "Có gì mới": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What’s New"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có gì mới"
           }
         }
       }
@@ -654,6 +814,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ghép nối với %@?"
+          }
+        }
+      }
+    },
+    "Giao diện": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giao diện"
+          }
+        }
+      }
+    },
+    "Giấy phép": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "License"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giấy phép"
+          }
+        }
+      }
+    },
+    "Góp ý hoặc báo lỗi app": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send Feedback"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Góp ý hoặc báo lỗi app"
           }
         }
       }
@@ -883,6 +1091,22 @@
         }
       }
     },
+    "Không có bug này": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This bug report no longer exists"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có bug này"
+          }
+        }
+      }
+    },
     "Không có camera": {
       "localizations": {
         "en": {
@@ -895,6 +1119,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Không có camera"
+          }
+        }
+      }
+    },
+    "Không có ghi chú": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No note"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có ghi chú"
           }
         }
       }
@@ -922,13 +1162,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No address for this Mac"
+            "value": "No address for this computer"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không có địa chỉ máy Mac"
+            "value": "Không có địa chỉ máy tính"
           }
         }
       }
@@ -1097,18 +1337,50 @@
         }
       }
     },
-    "Không tải được scrcpy-server, kiểm tra mạng của máy Mac": {
+    "Không tìm thấy bug nào": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn’t download scrcpy-server. Check the Mac’s internet connection."
+            "value": "No bugs found"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không tải được scrcpy-server, kiểm tra mạng của máy Mac"
+            "value": "Không tìm thấy bug nào"
+          }
+        }
+      }
+    },
+    "Không tải được lịch sử bug": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Load Bug History"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tải được lịch sử bug"
+          }
+        }
+      }
+    },
+    "Không tải được scrcpy-server, kiểm tra mạng của máy Mac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t download scrcpy-server. Check the computer’s internet connection."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tải được scrcpy-server, kiểm tra mạng của máy tính"
           }
         }
       }
@@ -1182,13 +1454,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check that your Mac is on and online, and that the server is running."
+            "value": "Check that your computer is on and online, and that the server is running."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kiểm tra máy Mac đang bật, có mạng và server đang chạy."
+            "value": "Kiểm tra máy tính đang bật, có mạng và server đang chạy."
           }
         }
       }
@@ -1274,6 +1546,22 @@
         }
       }
     },
+    "Log": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log"
+          }
+        }
+      }
+    },
     "Lưu": {
       "localizations": {
         "en": {
@@ -1354,6 +1642,22 @@
         }
       }
     },
+    "Lịch sử bug": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bug History"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lịch sử bug"
+          }
+        }
+      }
+    },
     "Lọc log": {
       "localizations": {
         "en": {
@@ -1402,18 +1706,34 @@
         }
       }
     },
-    "Muốn kết nối lại, bạn phải quét mã QR trên máy Mac này.": {
+    "Lỗi trên máy Mac": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "To connect again, you’ll need to scan the QR code on this Mac."
+            "value": "Something went wrong on the computer"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muốn kết nối lại, bạn phải quét mã QR trên máy Mac này."
+            "value": "Lỗi trên máy tính"
+          }
+        }
+      }
+    },
+    "Muốn kết nối lại, bạn phải quét mã QR trên máy Mac này.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To connect again, you’ll need to scan the QR code on this computer."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muốn kết nối lại, bạn phải quét mã QR trên máy tính này."
           }
         }
       }
@@ -1439,13 +1759,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac"
+            "value": "Computer"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Máy Mac"
+            "value": "Máy tính"
           }
         }
       }
@@ -1455,13 +1775,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This Mac doesn’t have the Android SDK"
+            "value": "This computer doesn’t have the Android SDK"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Máy Mac này chưa có Android SDK"
+            "value": "Máy tính này chưa có Android SDK"
           }
         }
       }
@@ -1471,13 +1791,29 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Mac returned error %lld"
+            "value": "The computer returned error %lld"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Máy Mac trả lỗi %lld"
+            "value": "Máy tính trả lỗi %lld"
+          }
+        }
+      }
+    },
+    "Máy Mac đang chạy bản cũ nên chưa xem được lịch sử bug. Cập nhật và chạy lại server rồi thử lại.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your computer is running an old version without bug history. Update and restart the server, then try again."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy tính đang chạy bản cũ nên chưa xem được lịch sử bug. Cập nhật và chạy lại server rồi thử lại."
           }
         }
       }
@@ -1488,13 +1824,29 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your Mac is running an old version that can’t save notes. Update and restart the server, then tap Save again. Your areas are still here."
+            "value": "Your computer is running an old version that can’t save notes. Update and restart the server, then tap Save again. Your areas are still here."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Máy Mac đang chạy bản cũ nên không lưu được ghi chú. Cập nhật và chạy lại server rồi bấm Lưu lần nữa, các vùng vẫn còn đây."
+            "value": "Máy tính đang chạy bản cũ nên không lưu được ghi chú. Cập nhật và chạy lại server rồi bấm Lưu lần nữa, các vùng vẫn còn đây."
+          }
+        }
+      }
+    },
+    "Máy ảo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulator"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy ảo"
           }
         }
       }
@@ -1575,6 +1927,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mã màu"
+          }
+        }
+      }
+    },
+    "Mã nguồn trên GitHub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source Code on GitHub"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mã nguồn trên GitHub"
           }
         }
       }
@@ -1691,6 +2059,22 @@
         }
       }
     },
+    "Ngôn ngữ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Language"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngôn ngữ"
+          }
+        }
+      }
+    },
     "Nhập chữ": {
       "localizations": {
         "en": {
@@ -1719,6 +2103,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nút hoặc cảm ứng có thể không ăn"
+          }
+        }
+      }
+    },
+    "Phiên bản": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phiên bản"
           }
         }
       }
@@ -1809,7 +2209,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wrong or missing token. Pair with this Mac again."
+            "value": "Wrong or missing token. Pair with this computer again."
           }
         },
         "vi": {
@@ -1885,6 +2285,22 @@
         }
       }
     },
+    "Sáng": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sáng"
+          }
+        }
+      }
+    },
     "Sửa": {
       "localizations": {
         "en": {
@@ -1949,6 +2365,22 @@
         }
       }
     },
+    "Theo hệ thống": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theo hệ thống"
+          }
+        }
+      }
+    },
     "Thiếu hoặc sai mã simulator": {
       "extractionState": "manual",
       "localizations": {
@@ -2003,13 +2435,29 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add a Mac"
+            "value": "Add a Computer"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thêm máy Mac"
+            "value": "Thêm máy tính"
+          }
+        }
+      }
+    },
+    "Thông tin app": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thông tin app"
           }
         }
       }
@@ -2042,6 +2490,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thước đo"
+          }
+        }
+      }
+    },
+    "Thời gian": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thời gian"
           }
         }
       }
@@ -2110,18 +2574,82 @@
         }
       }
     },
-    "Trên máy Mac, mở Terminal và chạy %@": {
+    "Toàn màn hình": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On your Mac, open Terminal and run %@"
+            "value": "Full Screen"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trên máy Mac, mở Terminal và chạy %@"
+            "value": "Toàn màn hình"
+          }
+        }
+      }
+    },
+    "Trên máy Mac, mở Terminal và chạy %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On your computer, open Terminal and run %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trên máy tính, mở Terminal và chạy %@"
+          }
+        }
+      }
+    },
+    "Trạng thái": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trạng thái"
+          }
+        }
+      }
+    },
+    "Trạng thái không hợp lệ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid status"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trạng thái không hợp lệ"
+          }
+        }
+      }
+    },
+    "Trợ giúp": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Help"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trợ giúp"
           }
         }
       }
@@ -2138,6 +2666,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tìm app"
+          }
+        }
+      }
+    },
+    "Tìm bug": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search bugs"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm bug"
           }
         }
       }
@@ -2170,6 +2714,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tạo máy ảo trong Xcode hoặc Android Studio rồi kéo xuống để tải lại."
+          }
+        }
+      }
+    },
+    "Tất cả": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tất cả"
           }
         }
       }
@@ -2218,6 +2778,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tệp scrcpy-server tải về không khớp mã băm"
+          }
+        }
+      }
+    },
+    "Tối": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tối"
           }
         }
       }
@@ -2527,6 +3103,22 @@
         }
       }
     },
+    "Đang sửa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Progress"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang sửa"
+          }
+        }
+      }
+    },
     "Đo": {
       "localizations": {
         "en": {
@@ -2567,13 +3159,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Saved %lld area on your Mac"
+                  "value": "Saved %lld area on your computer"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Saved %lld areas on your Mac"
+                  "value": "Saved %lld areas on your computer"
                 }
               }
             }
@@ -2582,7 +3174,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đã lưu %lld vùng trên máy Mac"
+            "value": "Đã lưu %lld vùng trên máy tính"
           }
         }
       }
@@ -2592,13 +3184,29 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saved on Your Mac"
+            "value": "Saved on Your Computer"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đã lưu trên máy Mac"
+            "value": "Đã lưu trên máy tính"
+          }
+        }
+      }
+    },
+    "Đã sửa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixed"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã sửa"
           }
         }
       }

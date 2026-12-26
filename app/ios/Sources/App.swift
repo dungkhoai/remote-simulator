@@ -24,6 +24,7 @@ struct RemoteSimulatorApp: App {
             .sheet(isPresented: $adding, onDismiss: { incoming = scanned; scanned = nil }) {
                 PairView(cancellable: true) { scanned = $0; adding = false }
             }
+            .onAppear { (Appearance(rawValue: UserDefaults.standard.string(forKey: Appearance.key) ?? "") ?? .system).apply() }
             .onOpenURL { incoming = Pairing(link: $0.absoluteString) }
             .alert("Ghép nối với \(incoming?.n ?? "")?", isPresented: Binding { incoming != nil } set: { if !$0 { incoming = nil } }) {
                 Button("Huỷ", role: .cancel) {}
@@ -48,6 +49,7 @@ struct DevicesView: View {
     @State private var busy: String?
     @State private var active: Simulator?
     @State private var confirmUnpair = false
+    @State private var settings = false
 
     var body: some View {
         NavigationStack {
@@ -59,6 +61,12 @@ struct DevicesView: View {
                         } label: { RowLabel("Kết nối", host.isLAN ? "wifi" : "globe") }
                     }
                 }
+                // Xem được cả khi chưa có máy ảo nào.
+                if let host, offline == nil {
+                    Section {
+                        NavigationLink { BugHistoryView(host: host) } label: { RowLabel("Lịch sử bug", "clock.arrow.circlepath") }
+                    }
+                }
                 section("Đang bật", sims.filter(\.booted))
                 section("iPhone", sims.filter { !$0.booted && !$0.isPad && !$0.isAndroid })
                 section("iPad", sims.filter { !$0.booted && $0.isPad && !$0.isAndroid })
@@ -66,7 +74,11 @@ struct DevicesView: View {
             }
             .overlay { placeholder }
             .navigationTitle(pairing.n)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { macMenu } }
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { macMenu }
+                ToolbarItem(placement: .topBarTrailing) { Button("Cài đặt", systemImage: "gearshape") { settings = true } }
+            }
+            .sheet(isPresented: $settings) { SettingsView() }
             .refreshable { await load(reconnect: true) }
             .task { await load(reconnect: true) }
             .alert("Huỷ ghép nối với \(pairing.n)?", isPresented: $confirmUnpair) {
@@ -90,6 +102,7 @@ struct DevicesView: View {
                     Text(offline).font(.footnote)
                 } actions: {
                     Button("Thử lại") { Task { await load(reconnect: true) } }.buttonStyle(.borderedProminent)
+                    GuideLink { Text("Cách dùng") }
                 }
             } else if host == nil {
                 ProgressView("Đang kết nối…")
@@ -141,8 +154,9 @@ struct DevicesView: View {
 
     private func load(reconnect: Bool) async {
         do {
-            if reconnect || host == nil { host = try await Host.connect(pairing.latest) }
-            sims = try await host!.simulators()
+            let h = if let host, !reconnect { host } else { try await Host.connect(pairing.latest) }
+            sims = try await h.simulators()
+            host = h // sau khi có danh sách, để không thoáng hiện "Chưa có máy ảo"
             offline = nil
         } catch is CancellationError {} catch {
             if (error as? URLError)?.code == .cancelled { return }

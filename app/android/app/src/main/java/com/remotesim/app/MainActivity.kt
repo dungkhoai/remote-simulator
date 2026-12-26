@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -52,6 +54,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         enableEdgeToEdge()
+        Appearance.load(applicationContext)
         if (state == null) handle(intent)
         val store = Macs(applicationContext)
         setContent { AppTheme { Root(store, incoming) { incoming = it } } }
@@ -97,6 +100,8 @@ class MainActivity : ComponentActivity() {
     var busy by remember { mutableStateOf<Simulator?>(null) }
     var refreshing by remember { mutableStateOf(false) }
     var active by remember { mutableStateOf<Simulator?>(null) }
+    var settings by remember { mutableStateOf(false) }
+    var history by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var confirmUnpair by remember { mutableStateOf(false) }
 
@@ -124,9 +129,12 @@ class MainActivity : ComponentActivity() {
     val h = host
     if (live != null && h != null) return SimulatorScreen(h, live) { active = null; scope.launch { load(false) } }
 
+    if (settings) return SettingsPage { settings = false }
+    if (history && h != null) return BugHistoryPage(h) { history = false }
+
     val bar = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(Modifier.nestedScroll(bar.nestedScrollConnection), topBar = {
-        LargeTopAppBar({ Text(mac.name, maxLines = 1) }, scrollBehavior = bar, actions = {
+        LargeTopAppBar({ Text(mac.name, maxLines = 1) }, scrollBehavior = bar, actions = { GlyphButton(R.drawable.ic_settings, stringResource(R.string.settings)) { settings = true } }, navigationIcon = {
             Box {
                 GlyphButton(R.drawable.ic_desktop_mac, stringResource(R.string.macs)) { menu = true }
                 DropdownMenu(menu, { menu = false }) {
@@ -142,20 +150,25 @@ class MainActivity : ComponentActivity() {
     }) { pad ->
         PullToRefreshBox(refreshing, { scope.launch { refreshing = true; load(true); refreshing = false } }, Modifier.fillMaxSize().padding(pad)) {
             val list = sims
+            val historyRow: @Composable () -> Unit = {
+                ListItem({ Text(stringResource(R.string.bug_history)) }, Modifier.clickable { history = true }, leadingContent = { Glyph(R.drawable.ic_history) })
+            }
             LazyColumn(Modifier.fillMaxSize()) {
                 when {
                     offline != null -> item {
                         Notice(R.drawable.ic_wifi_off, stringResource(R.string.cant_connect), stringResource(R.string.cant_connect_hint) + "\n\n" + offline) {
                             Button({ scope.launch { offline = null; load(true) } }) { Text(stringResource(R.string.try_again)) }
+                            TextButton({ context.openGuide() }) { Text(stringResource(R.string.how_to_use)) }
                         }
                     }
                     list == null -> item { Notice(null, stringResource(R.string.connecting), null) { CircularProgressIndicator() } }
-                    list.isEmpty() -> item { Notice(R.drawable.ic_mobile_off, stringResource(R.string.no_simulators), stringResource(R.string.no_simulators_hint)) {} }
+                    list.isEmpty() -> item { historyRow(); Notice(R.drawable.ic_mobile_off, stringResource(R.string.no_simulators), stringResource(R.string.no_simulators_hint)) {} }
                     else -> {
                         item {
                             val lan = host?.isLan == true
                             ListItem({ Text(stringResource(R.string.connection)) }, leadingContent = { Glyph(if (lan) R.drawable.ic_wifi else R.drawable.ic_public) },
                                 trailingContent = { Text(if (lan) "Wi-Fi" else stringResource(R.string.remote), style = MaterialTheme.typography.bodyMedium) })
+                            historyRow()
                         }
                         val (on, off) = list.partition { it.booted }
                         val row: @Composable (Simulator) -> Unit = { DeviceRow(it, busy, onOpen = { open(it) }, onShutdown = { shutdown(it) }) }

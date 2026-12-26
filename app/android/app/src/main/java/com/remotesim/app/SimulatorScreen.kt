@@ -180,7 +180,7 @@ suspend fun SimSession.capture(): Bitmap {
     return withContext(Dispatchers.Default) { BitmapFactory.decodeByteArray(data, 0, data.size)?.turned(rotation) } ?: throw ApiError(res = R.string.bad_screenshot)
 }
 
-private enum class Over { Apps, Logs, Type }
+private enum class Over { Apps, Logs, History, Type }
 
 @Composable fun SimulatorScreen(host: Host, device: Simulator, onExit: () -> Unit) {
     val context = LocalContext.current
@@ -249,6 +249,7 @@ private enum class Over { Apps, Logs, Type }
             Tool.Mark -> run { marking = sim.capture() }
             Tool.Apps -> over = Over.Apps
             Tool.Logs -> over = Over.Logs
+            Tool.History -> over = Over.History
             Tool.Bug -> run { bug = sim.capture() }
             Tool.Ruler -> measure = MeasureMode.Ruler
             Tool.Color -> measure = MeasureMode.Color
@@ -295,6 +296,7 @@ private enum class Over { Apps, Logs, Type }
         when (over) {
             Over.Apps -> AppsPage(host, device.id) { over = null }
             Over.Logs -> LogPage(host, device) { over = null }
+            Over.History -> BugHistoryPage(host) { over = null }
             else -> {}
         }
         bug?.let { b -> BugPage(host, device.id, b) { bug = null } }
@@ -376,7 +378,7 @@ private enum class Over { Apps, Logs, Type }
 
 // ── Bảng công cụ ────────────────────────────────────────────────────
 
-private enum class Tool { Exit, Keyboard, Screenshot, Record, Mark, Apps, Logs, Bug, Ruler, Color, Grid, Repair }
+private enum class Tool { Exit, Keyboard, Screenshot, Record, Mark, Apps, Logs, Bug, History, Ruler, Color, Grid, Repair }
 
 @Composable private fun ToolsPanel(device: Simulator, sim: SimSession, recording: Boolean, showStats: Boolean, onStats: (Boolean) -> Unit, tallest: Dp, onClose: () -> Unit, pick: (Tool) -> Unit) {
     BackHandler(onBack = onClose)
@@ -407,6 +409,7 @@ private enum class Tool { Exit, Keyboard, Screenshot, Record, Mark, Apps, Logs, 
             Line(R.string.open_app_link, R.drawable.ic_apps) { pick(Tool.Apps) }
             Line(R.string.view_logs, R.drawable.ic_subject) { pick(Tool.Logs) }
             Line(R.string.report_bug, R.drawable.ic_bug_report) { pick(Tool.Bug) }
+            Line(R.string.bug_history, R.drawable.ic_history) { pick(Tool.History) }
             Text(stringResource(R.string.measure), Modifier.padding(16.dp, 14.dp, 16.dp, 2.dp), MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
             Line(R.string.ruler, R.drawable.ic_straighten) { pick(Tool.Ruler) }
             Line(R.string.color, R.drawable.ic_colorize) { pick(Tool.Color) }

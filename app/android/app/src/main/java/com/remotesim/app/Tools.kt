@@ -274,7 +274,7 @@ private fun Modifier.centered(at: Offset, w: Float) = layout { m, c ->
     }
     ErrorDialog(failure) { failure = null }
 }
-@Composable private fun SearchField(text: String, hint: Int, modifier: Modifier, onText: (String) -> Unit) =
+@Composable fun SearchField(text: String, hint: Int, modifier: Modifier, onText: (String) -> Unit) =
     OutlinedTextField(text, onText, modifier, placeholder = { Text(stringResource(hint)) }, singleLine = true, shape = CircleShape, leadingIcon = { Glyph(R.drawable.ic_search) },
         trailingIcon = if (text.isEmpty()) null else ({ GlyphButton(R.drawable.ic_close, stringResource(R.string.delete)) { onText("") } }),
         keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, false, KeyboardType.Text, ImeAction.Search))

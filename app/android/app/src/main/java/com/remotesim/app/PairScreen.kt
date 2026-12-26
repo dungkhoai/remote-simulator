@@ -39,6 +39,7 @@ import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -118,6 +119,7 @@ private fun Context.cameraAllowed() = ContextCompat.checkSelfPermission(this, Ma
                 Glyph(R.drawable.ic_content_paste, modifier = Modifier.padding(end = 8.dp).size(18.dp))
                 Text(stringResource(R.string.paste_link))
             }
+            TextButton({ context.openGuide() }) { Text(stringResource(R.string.how_to_use)) }
         }
     }
 }

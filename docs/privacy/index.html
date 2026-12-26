@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Privacy Policy: Remote Simulator</title>
+<meta name="description" content="What Remote Simulator stores, where it goes, and how to delete it. No account, no ads, no analytics.">
+<link rel="canonical" href="https://dungkhoai.github.io/remote-simulator/privacy/">
+<meta property="og:title" content="Privacy Policy: Remote Simulator">
+<meta property="og:description" content="What Remote Simulator stores, where it goes, and how to delete it. No account, no ads, no analytics.">
+<meta property="og:image" content="https://dungkhoai.github.io/remote-simulator/hero.webp">
+<link rel="icon" href="../logo.png">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="../"><img src="../logo.png" width="32" height="32" alt="">Remote Simulator</a>
+  <nav aria-label="Main"><a href="../support/">Support</a><a href="../privacy/" aria-current=page>Privacy</a><a href="https://github.com/dungkhoai/remote-simulator">GitHub</a></nav>
+</div></header>
+<main>
+<article class="wrap doc">
+<h1>Privacy Policy</h1>
+<p class="date">Effective December 27, 2026</p>
+<p class="summary">Remote Simulator connects your phone to your own computer. It has no account, no ads and no analytics, and the developer does not run any server that receives your data.</p>
+<p>This policy covers the Remote Simulator apps for iPhone, iPad and Android, the server you install on your computer, and this website. “We” means the maintainer of the <a href="https://github.com/dungkhoai/remote-simulator">open source project</a>.</p>
+
+<h2>What stays on your phone</h2>
+<ul>
+<li><strong>Pairing details:</strong> your computer’s name and addresses, its certificate fingerprint and the pairing key. They are kept in the Keychain on iPhone and iPad, and encrypted on Android.</li>
+<li><strong>Screenshots and recordings</strong> you save in the app. They leave the phone only when you share them or save a bug report from them. On iPhone and iPad they can be part of your device backup.</li>
+<li><strong>Settings</strong>, such as the appearance you chose.</li>
+</ul>
+
+<h2>What is saved on your computer</h2>
+<p>When you save a bug report, the app sends it to your computer. A report can contain pictures of the simulator, your notes, the marked areas, the name and version of the app and simulator, recent log lines and crash files. Logs can include anything the app you are testing writes to them.</p>
+
+<h2>Services outside your network</h2>
+<p>On the same Wi-Fi, the screen, your touches and your reports travel directly between your phone and your computer, encrypted. These other services can be involved:</p>
+<div class="scroll"><table>
+<tr><th scope="col">Service</th><th scope="col">When</th><th scope="col">What it receives</th></tr>
+<tr><th scope="row"><a href="https://ntfy.sh">ntfy.sh</a></th><td>Each time the app connects, to look up your computer’s latest remote address. Your computer posts that address only while remote access is on.</td><td>The IP address of your phone or computer, a mailbox name derived from your pairing key, and the remote address. Not your pairing key, screen or reports. Messages are signed but not encrypted, and are kept for about 12 hours.</td></tr>
+<tr><th scope="row"><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a></th><td>Only if you turn on remote access, which is off by default.</td><td>The traffic between your phone and computer when you are not on the same network. Cloudflare can technically decrypt it.</td></tr>
+<tr><th scope="row"><a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a></th><td>When you install or update the server, or open this website.</td><td>Your IP address and normal web request details.</td></tr>
+</table></div>
+<p>To stop using ntfy.sh, start the server with <code>--mailbox ""</code> or <code>--no-tunnel</code>, then unpair your phone and pair it again.</p>
+<p>The pairing QR code opens a page on this website. The secret part of the link comes after <code>#</code>, which browsers do not send to the website.</p>
+
+<h2>AI agents</h2>
+<p>If you connect an AI agent to the server, it can read your bug reports, including pictures and logs. What happens to them then depends on the agent you chose and its own privacy policy. Nothing is shared with an agent unless you connect one.</p>
+
+<h2>Permissions</h2>
+<ul>
+<li><strong>Camera:</strong> to scan the pairing QR code. Camera images are not saved or sent.</li>
+<li><strong>Local network</strong> (iPhone and iPad): to reach your computer.</li>
+<li><strong>Add to Photos</strong> (iPhone and iPad): only when you choose to save a capture to Photos. The app cannot see your photo library.</li>
+</ul>
+
+<h2>TestFlight and app stores</h2>
+<p>If you use a TestFlight version, Apple gives us the feedback, screenshots and crash reports you send, along with details about your device. Apple may also share crash reports and usage totals from App Store versions if you allow this in your device settings. We use them only to fix and improve the app.</p>
+
+<h2>Deleting your data</h2>
+<ul>
+<li>Delete captures in the app’s Library, and reports in Bug History or in the reports folder on your computer.</li>
+<li>To remove pairing details, unpair the computer in the app. On iPhone and iPad, do this before deleting the app, because iOS can keep Keychain items after an app is deleted.</li>
+<li>To make old pairing codes useless, start the server with <code>--reset-token</code>.</li>
+</ul>
+<p>We cannot see or delete this data for you, because we never receive it.</p>
+
+<h2>Children</h2>
+<p>Remote Simulator is a tool for software developers. It is not directed at children, and we do not knowingly collect data from them.</p>
+
+<h2>Changes and contact</h2>
+<p>If this policy changes, we will update this page and its date. Earlier versions are in the <a href="https://github.com/dungkhoai/remote-simulator/commits/main/docs/privacy/index.html">public history</a>.</p>
+<p>For questions, <a href="https://github.com/dungkhoai/remote-simulator/issues">open an issue on GitHub</a>. Issues are public, so please leave out personal information.</p>
+</article>
+</main>
+<footer><div class="wrap">
+  <p>Open source under the <a href="https://github.com/dungkhoai/remote-simulator/blob/main/LICENSE">MIT License</a></p>
+  <p>iOS, Xcode and Mac are trademarks of Apple Inc. Android is a trademark of Google LLC.</p>
+</div></footer>
+</body>
+</html>

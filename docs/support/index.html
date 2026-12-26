@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Support: Remote Simulator</title>
+<meta name="description" content="Fix connection problems, find your bug reports and get help with Remote Simulator.">
+<link rel="canonical" href="https://dungkhoai.github.io/remote-simulator/support/">
+<meta property="og:title" content="Support: Remote Simulator">
+<meta property="og:description" content="Fix connection problems, find your bug reports and get help with Remote Simulator.">
+<meta property="og:image" content="https://dungkhoai.github.io/remote-simulator/hero.webp">
+<link rel="icon" href="../logo.png">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="../"><img src="../logo.png" width="32" height="32" alt="">Remote Simulator</a>
+  <nav aria-label="Main"><a href="../support/" aria-current=page>Support</a><a href="../privacy/">Privacy</a><a href="https://github.com/dungkhoai/remote-simulator">GitHub</a></nav>
+</div></header>
+<main>
+<article class="wrap doc">
+<h1>Support</h1>
+<p class="summary">Start with the fixes below. If you are still stuck, <a href="https://github.com/dungkhoai/remote-simulator/issues">open an issue on GitHub</a>.</p>
+
+<h2>The app can’t connect</h2>
+<ol>
+<li>Check that the computer is on, awake and online.</li>
+<li>Check that your phone is on the same Wi-Fi. Some guest and office networks stop devices from reaching each other.</li>
+<li>On iPhone, check that Remote Simulator is allowed in Settings &gt; Privacy &amp; Security &gt; Local Network.</li>
+<li>On the computer, see whether the server is running:<pre><code>remote-simulator status</code></pre></li>
+<li>If it is not, start it:<pre><code>remote-simulator start</code></pre></li>
+<li>If the pairing code has changed, show the new one and scan it again:<pre><code>remote-simulator qr</code></pre></li>
+</ol>
+
+<h2>Connect from another network</h2>
+<p>Remote access is off by default. Turn it on from the computer, and turn it off again when you don’t need it:</p>
+<pre><code>remote-simulator remote on
+remote-simulator remote off</code></pre>
+
+<h2>Taps or buttons don’t respond</h2>
+<p>This usually happens while Device Hub in Xcode is open. Tap Fix when the app offers it. This closes the apps running in the simulator.</p>
+
+<h2>No simulators in the list</h2>
+<p>Create a simulator in Xcode or an emulator in Android Studio, then pull down to refresh.</p>
+
+<h2>My log messages are missing</h2>
+<p>On iOS, <code>print()</code> does not reach the system log. Use <code>Logger</code> or <code>NSLog</code>.</p>
+
+<h2>Where are my bug reports?</h2>
+<p>On your computer, in <code>~/remote-simulator/bug-reports</code>, unless you chose another folder with <code>--reports-dir</code>.</p>
+
+<h2>Update the server</h2>
+<pre><code>remote-simulator update</code></pre>
+
+<h2>Someone else saw my QR code</h2>
+<p>The code gives full control of your simulators. If the server runs in the background, stop it first. Then start it with a new code and pair your phones again:</p>
+<pre><code>remote-simulator stop
+remote-simulator start --reset-token</code></pre>
+
+<h2>Contact</h2>
+<p><a href="https://github.com/dungkhoai/remote-simulator/issues">Open an issue on GitHub</a> with your phone, your computer and the simulator version. Issues are public, so check pictures and logs for private information first.</p>
+<p>The <a href="https://github.com/dungkhoai/remote-simulator#readme">full guide</a> covers every command and option.</p>
+</article>
+</main>
+<footer><div class="wrap">
+  <p>Open source under the <a href="https://github.com/dungkhoai/remote-simulator/blob/main/LICENSE">MIT License</a></p>
+  <p>iOS, Xcode and Mac are trademarks of Apple Inc. Android is a trademark of Google LLC.</p>
+</div></footer>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; script-src 'unsafe-inline'">
+<title>Remote Simulator: test your app from your phone</title>
+<meta name="description" content="Control the iOS Simulator and Android Emulator on your computer from your phone, and mark bugs right where you see them. Free and open source.">
+<link rel="canonical" href="https://dungkhoai.github.io/remote-simulator/">
+<meta property="og:title" content="Remote Simulator: test your app from your phone">
+<meta property="og:description" content="Control the iOS Simulator and Android Emulator on your computer from your phone, and mark bugs right where you see them. Free and open source.">
+<meta property="og:image" content="https://dungkhoai.github.io/remote-simulator/hero.webp">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="./"><img src="logo.png" width="32" height="32" alt="">Remote Simulator</a>
+  <nav aria-label="Main"><a href="support/">Support</a><a href="privacy/">Privacy</a><a href="https://github.com/dungkhoai/remote-simulator">GitHub</a></nav>
+</div></header>
+<main>
+<div class="wrap">
+<section class="hero">
+  <div>
+    <h1>Mark the <span class="mark">bug</span> right where you see it</h1>
+    <p class="lead">Remote Simulator puts the iOS Simulator and Android Emulator on your computer into the phone in your hand. Tap through your app like a user would, and draw around what’s wrong.</p>
+    <div class="buttons"><a class="button" href="#install">Install</a><a class="button plain" href="https://github.com/dungkhoai/remote-simulator">View on GitHub</a></div>
+    <p class="note">Free and open source. No account.</p>
+  </div>
+  <img class="phone" src="screenshots/mark-bug.jpg" width="603" height="1311" alt="An area of the Settings app marked in red, with the note “Wrong icon color”">
+</section>
+
+<section id="install">
+  <h2>Set it up in three steps</h2>
+  <ol class="steps">
+    <li><div><h3>Install the server on your computer</h3><p>Paste this into Terminal on the Mac or Linux computer that runs your simulators.</p>
+      <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/dungkhoai/remote-simulator/main/install.sh | sh</code><button type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/dungkhoai/remote-simulator/main/install.sh | sh">Copy</button></div></div></li>
+    <li><div><h3>Get the app on your phone</h3><p>Android 8 or later: <a href="https://github.com/dungkhoai/remote-simulator/releases/latest/download/remote-simulator.apk">download the APK</a>. iPhone with iOS 17 or later: <a href="https://github.com/dungkhoai/remote-simulator#build-from-source">build it with Xcode</a>.</p></div></li>
+    <li><div><h3>Start the server and scan the QR code</h3><p>Use the app or your phone’s camera, on the same Wi-Fi as the computer.</p>
+      <div class="cmd"><code>remote-simulator</code><button type="button" data-copy="remote-simulator">Copy</button></div></div></li>
+  </ol>
+</section>
+
+<section>
+  <div class="feature">
+    <div><h2>Control it like a real phone</h2><p>Live video fills your screen. Tap, swipe, pinch, rotate, lock and type on the simulator.</p><p>Open installed apps and links, and keep the tools one tap away.</p></div>
+    <img class="phone" src="screenshots/tools.jpg" width="603" height="1311" loading="lazy" alt="The tools panel open over an iOS simulator">
+  </div>
+  <div class="feature">
+    <div><h2>Keep every bug in one place</h2><p>Each report has the marked area, your note, the last 2 minutes of log and any crash files. It is saved on your computer as plain files.</p><p>Search past bugs and track them as Open, In Progress or Fixed.</p></div>
+    <img class="phone" src="screenshots/history.jpg" width="603" height="1311" loading="lazy" alt="The bug history, listing past reports with their status">
+  </div>
+  <div class="feature">
+    <div><h2>Check the details</h2><p>Measure distances with the ruler, pick colors, and lay an 8 pt grid over your app.</p><p>Watch the frame rate, CPU and RAM, or filter the live log while you test.</p></div>
+    <img class="phone" src="screenshots/ruler.jpg" width="603" height="1311" loading="lazy" alt="The ruler showing a size in points over a simulator">
+  </div>
+</section>
+
+<section>
+  <h2>Let an AI agent fix what you marked</h2>
+  <p class="lead">Claude Code, Codex, Cursor and other agents that support MCP can read your reports. Connect them, then ask: “fix the latest bug I marked”.</p>
+  <div class="cmd"><code>remote-simulator mcp --install</code><button type="button" data-copy="remote-simulator mcp --install">Copy</button></div>
+</section>
+
+<section>
+  <h2>What works where</h2>
+  <div class="scroll"><table>
+    <tr><th scope="col">Your computer</th><th scope="col">iOS Simulator</th><th scope="col">Android Emulator</th><th scope="col">Requires</th></tr>
+    <tr><th scope="row">Mac, Apple silicon</th><td>Yes</td><td>Yes</td><td>Xcode; Android Studio for Android</td></tr>
+    <tr><th scope="row">Linux, x86_64</th><td>No</td><td>Yes</td><td>Android Studio or the Android SDK</td></tr>
+    <tr><th scope="row">Windows</th><td>No</td><td>Planned</td><td></td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>Your computer, your data</h2>
+  <div class="grid">
+    <div><h3>Direct on your Wi-Fi</h3><p>The connection is encrypted, and the app only accepts the certificate from your QR code.</p></div>
+    <div><h3>Remote access is your choice</h3><p>It is off until you turn it on, and then goes through a Cloudflare Tunnel.</p></div>
+    <div><h3>No tracking</h3><p>No account, ads or analytics. Read the <a href="privacy/">privacy policy</a>.</p></div>
+  </div>
+</section>
+</div>
+</main>
+<footer><div class="wrap">
+  <p>Open source under the <a href="https://github.com/dungkhoai/remote-simulator/blob/main/LICENSE">MIT License</a></p>
+  <p>iOS, Xcode and Mac are trademarks of Apple Inc. Android is a trademark of Google LLC.</p>
+</div></footer>
+<script>
+  for (const b of document.querySelectorAll("[data-copy]")) b.onclick = async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1500); }
+    catch { getSelection().selectAllChildren(b.previousElementSibling); }
+  };
+</script>
+</body>
+</html>

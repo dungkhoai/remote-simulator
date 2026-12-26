@@ -1,0 +1,9 @@
+bug-reports/
+.DS_Store
+*.xcodeproj/
+build/
+app/Info.plist
+.venv/
+.baguette/
+__pycache__/
+dist/

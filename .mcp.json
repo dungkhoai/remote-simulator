@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "ios-bugs": { "command": "python3", "args": ["-m", "ios_remote_simulator", "mcp"], "env": { "PYTHONPATH": "server" } }
+  }
+}

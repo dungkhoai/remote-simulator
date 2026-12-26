@@ -1,10 +1,10 @@
 [package]
-name = "ios-remote-simulator"
-version = "0.2.0"
+name = "remote-simulator"
+version = "0.3.0"
 edition = "2024"
-description = "Control and test apps in the iOS Simulator on your Mac from your iPhone"
+description = "Control and test apps in iOS simulators and Android emulators on your Mac from your phone"
 license = "MIT"
-repository = "https://github.com/dungkhoai/ios-remote-simulator"
+repository = "https://github.com/dungkhoai/remote-simulator"
 publish = false
 
 [dependencies]

@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Remote Sim</string>
+    <string name="add_mac">Add a Mac</string>
+    <string name="step_run">On your Mac, open Terminal and run %1$s</string>
+    <string name="step_scan">Scan the QR code shown in Terminal</string>
+    <string name="camera_needed">Allow the camera to scan the code</string>
+    <string name="allow_camera">Allow Camera</string>
+    <string name="open_settings">Open Settings</string>
+    <string name="no_camera">No camera. Paste a pairing link instead.</string>
+    <string name="paste_link">Paste Pairing Link</string>
+    <string name="bad_code">This isn’t a Remote Simulator code.</string>
+    <string name="pair_title">Pair with %1$s?</string>
+    <string name="pair_message">Only pair if this code came from your own Mac.</string>
+    <string name="pair">Pair</string>
+    <string name="cancel">Cancel</string>
+    <string name="unpair">Unpair</string>
+    <string name="unpair_title">Unpair %1$s?</string>
+    <string name="unpair_message">To connect again, you’ll need to scan the QR code on this Mac.</string>
+    <string name="macs">Macs</string>
+    <string name="connection">Connection</string>
+    <string name="remote">Remote</string>
+    <string name="running">Running</string>
+    <string name="starting">Starting, this can take a minute…</string>
+    <string name="connecting">Connecting…</string>
+    <string name="cant_connect">Can’t Connect</string>
+    <string name="cant_connect_hint">Check that your Mac is on and online, and that the server is running.</string>
+    <string name="try_again">Try Again</string>
+    <string name="no_simulators">No Simulators</string>
+    <string name="no_simulators_hint">Create a simulator in Xcode or an emulator in Android Studio, then pull down to refresh.</string>
+    <string name="open">Open</string>
+    <string name="copy_id">Copy ID</string>
+    <string name="shut_down">Shut Down</string>
+    <string name="failed">Something Went Wrong</string>
+    <string name="ok">OK</string>
+    <string name="opening">Opening simulator…</string>
+    <string name="reconnecting">Connection lost. Reconnecting…</string>
+    <string name="input_warning">Buttons or touch may not respond</string>
+    <string name="fix">Fix</string>
+    <string name="hide">Hide</string>
+    <string name="fix_touch">Fix Touch</string>
+    <string name="fix_touch_title">Fix Touch?</string>
+    <string name="fix_touch_message">This usually happens while Device Hub in Xcode is open. All running apps in the simulator will be closed.</string>
+    <string name="fix_touch_hint">Use this when the simulator doesn’t respond to touches or buttons.</string>
+    <string name="tools">Tools</string>
+    <string name="exit">Exit</string>
+    <string name="close">Close</string>
+    <string name="back">Back</string>
+    <string name="home">Home</string>
+    <string name="recents">Apps</string>
+    <string name="lock">Lock</string>
+    <string name="lock_wake">Lock or Wake</string>
+    <string name="rotate">Rotate</string>
+    <string name="keyboard">Keyboard</string>
+    <string name="screenshot">Screenshot</string>
+    <string name="record">Record</string>
+    <string name="stop">Stop</string>
+    <string name="stop_recording">Stop Recording</string>
+    <string name="mark_bug">Mark Bug</string>
+    <string name="open_app_link">Open App or Link</string>
+    <string name="view_logs">View Logs</string>
+    <string name="report_bug">Report a Bug</string>
+    <string name="measure">Measure</string>
+    <string name="ruler">Ruler</string>
+    <string name="ruler_short">Ruler</string>
+    <string name="color">Color Picker</string>
+    <string name="color_short">Color</string>
+    <string name="grid_pt">8 pt Grid</string>
+    <string name="grid_dp">8 dp Grid</string>
+    <string name="grid_short">Grid</string>
+    <string name="stats">Frame Rate, CPU and RAM</string>
+    <string name="size_label">%1$.1f × %2$.1f, diagonal %3$.1f %4$s</string>
+    <string name="reading_color">Reading color…</string>
+    <string name="copy">Copy</string>
+    <string name="enter_text">Enter Text</string>
+    <string name="sim_keyboard">Simulator Keyboard</string>
+    <string name="sim_keyboard_hint">Turn this on, then tap a text field in the simulator to type.</string>
+    <string name="type_here">Type here, then send</string>
+    <string name="send">Send</string>
+    <string name="delete">Delete</string>
+    <string name="return_key">Return</string>
+    <string name="link">Link</string>
+    <string name="installed_apps">Installed Apps</string>
+    <string name="restart_hint">An app that is already running will be restarted.</string>
+    <string name="no_apps">No apps installed on this simulator.</string>
+    <string name="no_apps_found">No apps found.</string>
+    <string name="search_apps">Search apps</string>
+    <string name="open_app">Open App</string>
+    <string name="logs">Log</string>
+    <string name="filter_logs">Filter logs</string>
+    <string name="no_logs">No Logs Yet</string>
+    <string name="no_logs_ios">Use the app to see logs here. print() output isn’t included; use Logger or NSLog.</string>
+    <string name="no_logs_android">Use the app to see logs here.</string>
+    <string name="errors_only">Errors Only</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="clear_logs">Clear Logs</string>
+    <string name="share">Share</string>
+    <string name="logs_lost">Log connection lost. Close and reopen.</string>
+    <string name="drag_to_mark">Drag to mark a bug</string>
+    <string name="tap_to_edit">Tap an area to edit</string>
+    <string name="save">Save</string>
+    <string name="discard_title">Discard marked areas?</string>
+    <string name="keep_marking">Keep Marking</string>
+    <string name="discard">Discard</string>
+    <string name="save_failed">Couldn’t Save the Report</string>
+    <string name="marked_bug">Marked bug</string>
+    <string name="old_server">Your Mac is running an old version that can’t save notes. Update and restart the server, then tap Save again. Your areas are still here.</string>
+    <string name="area">Area %1$d</string>
+    <string name="delete_area">Delete Area</string>
+    <string name="done">Done</string>
+    <string name="whats_wrong">What’s wrong here?</string>
+    <string name="bug_report">Bug Report</string>
+    <string name="share_report">Share Report</string>
+    <string name="saved_on_mac">Saved on Your Mac</string>
+    <string name="title">Title</string>
+    <string name="steps">Steps to reproduce, expected result…</string>
+    <string name="draw_hint">Draw on the screenshot to show the problem</string>
+    <string name="clear_drawing">Clear Drawing</string>
+    <string name="report_hint">The report includes the last 2 minutes of log, any crash files, and the app and simulator versions.</string>
+    <string name="saved_photo">Screenshot saved to Photos</string>
+    <string name="saved_video">Video saved to Photos</string>
+    <string name="copied">Copied</string>
+    <string name="no_address">No address for this Mac</string>
+    <string name="mac_error">The Mac returned error %1$d</string>
+    <string name="error_timeout">The Mac did not answer in time</string>
+    <string name="error_network">Couldn’t reach the Mac</string>
+    <string name="error_identity">This Mac’s certificate has changed. Scan the QR code again.</string>
+    <string name="bad_screenshot">The screenshot is damaged</string>
+    <plurals name="areas">
+        <item quantity="one">%d area</item>
+        <item quantity="other">%d areas</item>
+    </plurals>
+    <plurals name="saved_areas">
+        <item quantity="one">Saved %d area on your Mac</item>
+        <item quantity="other">Saved %d areas on your Mac</item>
+    </plurals>
+    <string-array name="quick_notes">
+        <item>Misaligned</item>
+        <item>Wrong color</item>
+        <item>Wrong text</item>
+        <item>Covered</item>
+        <item>Not responding to taps</item>
+        <item>Missing content</item>
+    </string-array>
+    <!-- Thông báo của server luôn là tiếng Việt. Câu thứ n ở đây ứng với câu thứ n của server_text. -->
+    <string-array name="server_keys" translatable="false">
+        <item>App vừa đóng</item>
+        <item>Bundle ID không hợp lệ</item>
+        <item>Chưa quay</item>
+        <item>Chưa xác định được app đang mở</item>
+        <item>Device Hub đang mở, chỉ gửi được chữ không dấu.</item>
+        <item>JSON không hợp lệ</item>
+        <item>Không có app nào mở được liên kết này</item>
+        <item>Không có simulator này</item>
+        <item>Không ghi được bảng nhớ của máy ảo</item>
+        <item>Không gửi được chữ</item>
+        <item>Không lưu được video</item>
+        <item>Không mở được app</item>
+        <item>Không mở được kết nối tới máy ảo Android</item>
+        <item>Không quay được màn hình</item>
+        <item>Không tải được scrcpy-server, kiểm tra mạng của máy Mac</item>
+        <item>Không tắt được máy ảo</item>
+        <item>Không đọc được cỡ màn hình</item>
+        <item>Không đọc được danh sách app</item>
+        <item>Không đọc được danh sách máy ảo</item>
+        <item>Kết nối tới máy ảo bị ngắt</item>
+        <item>Liên kết không hợp lệ</item>
+        <item>Máy Mac này chưa có Android SDK</item>
+        <item>Máy ảo Android bật quá lâu, hãy thử lại</item>
+        <item>Máy ảo Android chưa bật</item>
+        <item>Máy ảo Android không trả lời</item>
+        <item>Sai hoặc thiếu token</item>
+        <item>Simulator không trả lời</item>
+        <item>Thiếu hoặc sai mã simulator</item>
+        <item>Tệp scrcpy-server tải về không khớp mã băm</item>
+        <item>Đang quay rồi</item>
+    </string-array>
+    <string-array name="server_text">
+        <item>The app has just closed</item>
+        <item>Invalid bundle ID</item>
+        <item>Not recording</item>
+        <item>Couldn’t tell which app is open</item>
+        <item>Device Hub is open, so only unaccented text can be sent.</item>
+        <item>Invalid JSON</item>
+        <item>No app can open this link</item>
+        <item>This simulator doesn’t exist</item>
+        <item>Couldn’t write to the simulator’s clipboard</item>
+        <item>Couldn’t send the text</item>
+        <item>Couldn’t save the video</item>
+        <item>Couldn’t open the app</item>
+        <item>Couldn’t connect to the Android emulator</item>
+        <item>Couldn’t record the screen</item>
+        <item>Couldn’t download scrcpy-server. Check the Mac’s internet connection.</item>
+        <item>Couldn’t shut down the emulator</item>
+        <item>Couldn’t read the screen size</item>
+        <item>Couldn’t read the app list</item>
+        <item>Couldn’t read the simulator list</item>
+        <item>The connection to the simulator was lost</item>
+        <item>Invalid link</item>
+        <item>This Mac doesn’t have the Android SDK</item>
+        <item>The Android emulator is taking too long to start. Try again.</item>
+        <item>The Android emulator is off</item>
+        <item>The Android emulator isn’t responding</item>
+        <item>Wrong or missing token. Pair with this Mac again.</item>
+        <item>The simulator isn’t responding</item>
+        <item>Missing or invalid simulator ID</item>
+        <item>The scrcpy-server download doesn’t match its hash</item>
+        <item>Already recording</item>
+    </string-array>
+</resources>

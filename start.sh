@@ -7,4 +7,4 @@ cargo build --release --locked --quiet --manifest-path server/Cargo.toml || exit
 : "${REMOTE_SIM_REPORTS:=$PWD/bug-reports}"
 REMOTE_SIM_LAUNCHER="$PWD/start.sh"
 export REMOTE_SIM_REPORTS REMOTE_SIM_LAUNCHER
-exec server/target/release/ios-remote-simulator "$@"
+exec server/target/release/remote-simulator "$@"

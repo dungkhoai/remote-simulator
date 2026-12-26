@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_mac">Thêm máy Mac</string>
+    <string name="step_run">Trên máy Mac, mở Terminal và chạy %1$s</string>
+    <string name="step_scan">Quét mã QR hiện ra trong Terminal</string>
+    <string name="camera_needed">Cho phép camera để quét mã</string>
+    <string name="allow_camera">Cho phép camera</string>
+    <string name="open_settings">Mở Cài đặt</string>
+    <string name="no_camera">Không có camera. Hãy dán liên kết ghép nối.</string>
+    <string name="paste_link">Dán liên kết ghép nối</string>
+    <string name="bad_code">Đây không phải mã của Remote Simulator.</string>
+    <string name="pair_title">Ghép nối với %1$s?</string>
+    <string name="pair_message">Chỉ ghép nối nếu mã này đến từ máy Mac của bạn.</string>
+    <string name="pair">Ghép nối</string>
+    <string name="cancel">Huỷ</string>
+    <string name="unpair">Huỷ ghép nối</string>
+    <string name="unpair_title">Huỷ ghép nối với %1$s?</string>
+    <string name="unpair_message">Muốn kết nối lại, bạn phải quét mã QR trên máy Mac này.</string>
+    <string name="macs">Máy Mac</string>
+    <string name="connection">Kết nối</string>
+    <string name="remote">Từ xa</string>
+    <string name="running">Đang bật</string>
+    <string name="starting">Đang bật, có thể mất một phút…</string>
+    <string name="connecting">Đang kết nối…</string>
+    <string name="cant_connect">Không kết nối được</string>
+    <string name="cant_connect_hint">Kiểm tra máy Mac đang bật, có mạng và server đang chạy.</string>
+    <string name="try_again">Thử lại</string>
+    <string name="no_simulators">Chưa có máy ảo</string>
+    <string name="no_simulators_hint">Tạo máy ảo trong Xcode hoặc Android Studio rồi kéo xuống để tải lại.</string>
+    <string name="open">Mở</string>
+    <string name="copy_id">Sao chép mã máy</string>
+    <string name="shut_down">Tắt máy</string>
+    <string name="failed">Không thực hiện được</string>
+    <string name="ok">OK</string>
+    <string name="opening">Đang mở máy ảo…</string>
+    <string name="reconnecting">Mất kết nối, đang nối lại…</string>
+    <string name="input_warning">Nút hoặc cảm ứng có thể không ăn</string>
+    <string name="fix">Sửa</string>
+    <string name="hide">Ẩn</string>
+    <string name="fix_touch">Sửa cảm ứng</string>
+    <string name="fix_touch_title">Sửa cảm ứng?</string>
+    <string name="fix_touch_message">Lỗi này thường do Device Hub của Xcode đang mở. Mọi app đang chạy trong máy ảo sẽ bị đóng.</string>
+    <string name="fix_touch_hint">Dùng khi chạm hoặc bấm nút mà máy ảo không phản hồi.</string>
+    <string name="tools">Công cụ</string>
+    <string name="exit">Thoát</string>
+    <string name="close">Đóng</string>
+    <string name="back">Quay lại</string>
+    <string name="home">Home</string>
+    <string name="recents">Đa nhiệm</string>
+    <string name="lock">Khoá</string>
+    <string name="lock_wake">Khoá hoặc mở màn hình</string>
+    <string name="rotate">Xoay</string>
+    <string name="keyboard">Bàn phím</string>
+    <string name="screenshot">Chụp</string>
+    <string name="record">Quay</string>
+    <string name="stop">Dừng</string>
+    <string name="stop_recording">Dừng quay</string>
+    <string name="mark_bug">Khoanh lỗi</string>
+    <string name="open_app_link">Mở app hoặc liên kết</string>
+    <string name="view_logs">Xem log</string>
+    <string name="report_bug">Báo bug</string>
+    <string name="measure">Đo</string>
+    <string name="ruler">Thước đo</string>
+    <string name="ruler_short">Thước</string>
+    <string name="color">Mã màu</string>
+    <string name="color_short">Màu</string>
+    <string name="grid_pt">Lưới 8 pt</string>
+    <string name="grid_dp">Lưới 8 dp</string>
+    <string name="grid_short">Lưới</string>
+    <string name="stats">Khung hình, CPU và RAM</string>
+    <string name="size_label">%1$.1f × %2$.1f, chéo %3$.1f %4$s</string>
+    <string name="reading_color">Đang lấy màu…</string>
+    <string name="copy">Sao chép</string>
+    <string name="enter_text">Nhập chữ</string>
+    <string name="sim_keyboard">Bàn phím của máy ảo</string>
+    <string name="sim_keyboard_hint">Bật rồi chạm vào ô nhập trên máy ảo để gõ.</string>
+    <string name="type_here">Gõ ở đây rồi gửi sang</string>
+    <string name="send">Gửi</string>
+    <string name="delete">Xoá</string>
+    <string name="return_key">Return</string>
+    <string name="link">Liên kết</string>
+    <string name="installed_apps">App đã cài</string>
+    <string name="restart_hint">App đang chạy sẽ được mở lại từ đầu.</string>
+    <string name="no_apps">Máy ảo này chưa cài app nào.</string>
+    <string name="no_apps_found">Không tìm thấy app nào.</string>
+    <string name="search_apps">Tìm app</string>
+    <string name="open_app">Mở app</string>
+    <string name="logs">Log</string>
+    <string name="filter_logs">Lọc log</string>
+    <string name="no_logs">Chưa có log</string>
+    <string name="no_logs_ios">Thao tác trong app để log hiện ra. print() không vào đây, hãy dùng Logger hoặc NSLog.</string>
+    <string name="no_logs_android">Thao tác trong app để log hiện ra.</string>
+    <string name="errors_only">Chỉ hiện lỗi</string>
+    <string name="pause">Tạm dừng</string>
+    <string name="resume">Tiếp tục</string>
+    <string name="clear_logs">Xoá log</string>
+    <string name="share">Chia sẻ</string>
+    <string name="logs_lost">Mất kết nối log. Đóng rồi mở lại.</string>
+    <string name="drag_to_mark">Kéo để khoanh vùng lỗi</string>
+    <string name="tap_to_edit">Chạm vùng để sửa</string>
+    <string name="save">Lưu</string>
+    <string name="discard_title">Bỏ các vùng đã khoanh?</string>
+    <string name="keep_marking">Tiếp tục khoanh</string>
+    <string name="discard">Bỏ</string>
+    <string name="save_failed">Chưa lưu được báo cáo</string>
+    <string name="marked_bug">Bug khoanh vùng</string>
+    <string name="old_server">Máy Mac đang chạy bản cũ nên không lưu được ghi chú. Cập nhật và chạy lại server rồi bấm Lưu lần nữa, các vùng vẫn còn đây.</string>
+    <string name="area">Vùng %1$d</string>
+    <string name="delete_area">Xoá vùng</string>
+    <string name="done">Xong</string>
+    <string name="whats_wrong">Lỗi gì ở vùng này?</string>
+    <string name="bug_report">Báo cáo bug</string>
+    <string name="share_report">Chia sẻ báo cáo</string>
+    <string name="saved_on_mac">Đã lưu trên máy Mac</string>
+    <string name="title">Tiêu đề</string>
+    <string name="steps">Các bước gặp lỗi, kết quả mong đợi…</string>
+    <string name="draw_hint">Vẽ lên ảnh để chỉ chỗ lỗi</string>
+    <string name="clear_drawing">Xoá nét vẽ</string>
+    <string name="report_hint">Báo cáo kèm log 2 phút gần nhất, file crash nếu có, phiên bản app và máy ảo.</string>
+    <string name="saved_photo">Đã lưu ảnh vào thư viện</string>
+    <string name="saved_video">Đã lưu video vào thư viện</string>
+    <string name="copied">Đã sao chép</string>
+    <string name="no_address">Không có địa chỉ máy Mac</string>
+    <string name="mac_error">Máy Mac trả lỗi %1$d</string>
+    <string name="error_timeout">Máy Mac không trả lời kịp</string>
+    <string name="error_network">Không tới được máy Mac</string>
+    <string name="error_identity">Chứng chỉ của máy Mac đã đổi. Hãy quét lại mã QR.</string>
+    <string name="bad_screenshot">Ảnh chụp bị hỏng</string>
+    <plurals name="areas">
+        <item quantity="other">%d vùng</item>
+    </plurals>
+    <plurals name="saved_areas">
+        <item quantity="other">Đã lưu %d vùng trên máy Mac</item>
+    </plurals>
+    <string-array name="quick_notes">
+        <item>Lệch vị trí</item>
+        <item>Sai màu</item>
+        <item>Sai chữ</item>
+        <item>Bị che</item>
+        <item>Bấm không ăn</item>
+        <item>Thiếu nội dung</item>
+    </string-array>
+    <string-array name="server_text">
+        <item>App vừa đóng</item>
+        <item>Bundle ID không hợp lệ</item>
+        <item>Chưa quay</item>
+        <item>Chưa xác định được app đang mở</item>
+        <item>Device Hub đang mở, chỉ gửi được chữ không dấu.</item>
+        <item>JSON không hợp lệ</item>
+        <item>Không có app nào mở được liên kết này</item>
+        <item>Không có simulator này</item>
+        <item>Không ghi được bảng nhớ của máy ảo</item>
+        <item>Không gửi được chữ</item>
+        <item>Không lưu được video</item>
+        <item>Không mở được app</item>
+        <item>Không mở được kết nối tới máy ảo Android</item>
+        <item>Không quay được màn hình</item>
+        <item>Không tải được scrcpy-server, kiểm tra mạng của máy Mac</item>
+        <item>Không tắt được máy ảo</item>
+        <item>Không đọc được cỡ màn hình</item>
+        <item>Không đọc được danh sách app</item>
+        <item>Không đọc được danh sách máy ảo</item>
+        <item>Kết nối tới máy ảo bị ngắt</item>
+        <item>Liên kết không hợp lệ</item>
+        <item>Máy Mac này chưa có Android SDK</item>
+        <item>Máy ảo Android bật quá lâu, hãy thử lại</item>
+        <item>Máy ảo Android chưa bật</item>
+        <item>Máy ảo Android không trả lời</item>
+        <item>Sai hoặc thiếu token</item>
+        <item>Simulator không trả lời</item>
+        <item>Thiếu hoặc sai mã simulator</item>
+        <item>Tệp scrcpy-server tải về không khớp mã băm</item>
+        <item>Đang quay rồi</item>
+    </string-array>
+</resources>

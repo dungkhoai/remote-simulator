@@ -12,7 +12,7 @@ struct PairView: View {
             ScrollView {
                 VStack(spacing: 24) {
                     VStack(alignment: .leading, spacing: 12) {
-                        step(1, Text("Trên máy Mac, mở Terminal và chạy \(Text(verbatim: "ios\u{2011}remote\u{2011}simulator").font(.callout.monospaced().bold()))"))
+                        step(1, Text("Trên máy Mac, mở Terminal và chạy \(Text(verbatim: "remote\u{2011}simulator").font(.callout.monospaced().bold()))"))
                         step(2, Text("Quét mã QR hiện ra trong Terminal"))
                     }.frame(maxWidth: .infinity, alignment: .leading)
 

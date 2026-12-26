@@ -75,11 +75,11 @@ pub struct Options {
     /// Video limit in Mbps
     #[arg(long, default_value_t = 8.0)]
     pub max_bitrate: f64,
-    /// Where the token and certificate are kept [default: ~/.config/ios-remote-simulator]
+    /// Where the token and certificate are kept [default: ~/.config/remote-simulator]
     #[arg(long)]
     config_dir: Option<PathBuf>,
     /// Where bug reports are saved
-    #[arg(long, env = "REMOTE_SIM_REPORTS", default_value_os_t = std::env::home_dir().unwrap_or_default().join("ios-remote-simulator/bug-reports"))]
+    #[arg(long, env = "REMOTE_SIM_REPORTS", default_value_os_t = std::env::home_dir().unwrap_or_default().join("remote-simulator/bug-reports"))]
     pub reports_dir: PathBuf,
     /// Change the token; every phone has to pair again
     #[arg(long)]
@@ -171,6 +171,7 @@ fn routes(app: Arc<App>) -> Router {
 #[tokio::main]
 async fn main() -> ExitCode {
     let opt = Options::parse();
+    setup::adopt_old_folders(&std::env::home_dir().unwrap_or_default());
     let outcome = match &opt.task {
         Some(Task::Mcp { reports, install: true }) => mcp::install(reports.as_deref()),
         Some(Task::Mcp { reports, .. }) => mcp::stdio(reports.as_ref().unwrap_or(&opt.reports_dir)).map_err(Into::into),
@@ -185,7 +186,7 @@ async fn main() -> ExitCode {
 
 async fn serve(opt: Options) -> std::result::Result<(), Box<dyn std::error::Error + Send + Sync>> {
     setup::install_baguette().await?;
-    let config = opt.config_dir.clone().unwrap_or_else(|| std::env::home_dir().unwrap_or_default().join(".config/ios-remote-simulator"));
+    let config = opt.config_dir.clone().unwrap_or_else(|| std::env::home_dir().unwrap_or_default().join(".config/remote-simulator"));
     let me = setup::identity(&config, opt.reset_token)?;
     let (port, inner) = (opt.port, opt.port + 1);
     // Giữ cả hai cổng trước khi làm gì khác. Cổng thứ hai chỉ dành cho tunnel trên chính máy này.
@@ -235,13 +236,13 @@ async fn serve(opt: Options) -> std::result::Result<(), Box<dyn std::error::Erro
     setup::print_qr(&link)?;
     let (lan, remote, reports) = (lan.join("  "), app.public.lock().unwrap().clone().unwrap_or("–".into()), app.opt.reports_dir.display());
     say!(
-        "\nOpen Remote Simulator on your iPhone and scan the code above.\n  Wi-Fi:   {lan}\n  Remote:  {remote}\n  Bugs:    {reports}\nThis code gives full control of the simulators, so do not share it. Press Ctrl+C to stop.",
-        "\nMở app Remote Simulator trên iPhone và quét mã trên.\n  Wi-Fi:     {lan}\n  Từ xa:     {remote}\n  Báo bug:   {reports}\nMã này cho toàn quyền điều khiển máy ảo, đừng chia sẻ. Ctrl+C để dừng."
+        "\nOpen Remote Simulator on your phone and scan the code above.\n  Wi-Fi:   {lan}\n  Remote:  {remote}\n  Bugs:    {reports}\nThis code gives full control of the simulators, so do not share it. Press Ctrl+C to stop.",
+        "\nMở app Remote Simulator trên điện thoại và quét mã trên.\n  Wi-Fi:     {lan}\n  Từ xa:     {remote}\n  Báo bug:   {reports}\nMã này cho toàn quyền điều khiển máy ảo, đừng chia sẻ. Ctrl+C để dừng."
     );
 
     // Chỉ trỏ tới tệp token, không in token ra màn hình.
     let (token, setup) = (mcp::shell_word(&std::path::absolute(config.join("token"))?.to_string_lossy()), mcp::shell_word(&mcp::launcher()));
-    let connect = format!("claude mcp add --transport http ios-bugs http://127.0.0.1:{inner}/mcp --header \"Authorization: Bearer $(cat {token})\"");
+    let connect = format!("claude mcp add --transport http simulator-bugs http://127.0.0.1:{inner}/mcp --header \"Authorization: Bearer $(cat {token})\"");
     say!(
         "\nLet an agent read the bugs (MCP), one of:\n  {setup} mcp --install      (works even when this server is off)\n  {connect}",
         "\nCho agent đọc bug (MCP), chọn một:\n  {setup} mcp --install      (dùng được cả khi server tắt)\n  {connect}"

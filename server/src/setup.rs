@@ -33,8 +33,20 @@ type Any<T> = Result<T, Box<dyn std::error::Error + Send + Sync>>;
 const VERSION: &str = "0.6.2";
 const SHA256: &str = "50739580c162bfd69b58ca3d6b6075aaf2a8df1f355241b87ce9eafd1b730329";
 
+/// Trước 0.3 tên là ios-remote-simulator. Đổi tên các thư mục cũ để không mất ghép nối và báo cáo bug.
+pub fn adopt_old_folders(home: &Path) {
+    for place in ["", ".config", "Library/Application Support"] {
+        let (old, new) = (home.join(place).join("ios-remote-simulator"), home.join(place).join("remote-simulator"));
+        // Thư mục nhà có thể chứa bản mã nguồn cùng tên, chỉ đụng tới thư mục do server tạo.
+        let ours = !place.is_empty() || (old.join("bug-reports").is_dir() && !old.join(".git").exists());
+        if ours && old.is_dir() && !new.exists() {
+            let _ = std::fs::rename(&old, &new);
+        }
+    }
+}
+
 pub fn data() -> PathBuf {
-    std::env::home_dir().unwrap_or_default().join("Library/Application Support/ios-remote-simulator")
+    std::env::home_dir().unwrap_or_default().join("Library/Application Support/remote-simulator")
 }
 pub fn baguette() -> &'static Path {
     static P: OnceLock<PathBuf> = OnceLock::new();
@@ -208,6 +220,27 @@ pub fn print_qr(link: &str) -> Any<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn old_folders_move_once() {
+        let home = std::env::temp_dir().join(format!("rs-home-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        let make = |p: &str| { std::fs::create_dir_all(home.join(p).parent().unwrap()).unwrap(); std::fs::write(home.join(p), p).unwrap() };
+        make(".config/ios-remote-simulator/token");
+        make("ios-remote-simulator/bug-reports/a/report.md");
+        make("Library/Application Support/ios-remote-simulator/x");
+        make("Library/Application Support/remote-simulator/y"); // đã có thư mục mới thì giữ nguyên cả hai
+        adopt_old_folders(&home);
+        for p in [".config/remote-simulator/token", "remote-simulator/bug-reports/a/report.md", "Library/Application Support/ios-remote-simulator/x"] {
+            assert!(home.join(p).exists(), "{p}");
+        }
+        assert!(!home.join(".config/ios-remote-simulator").exists());
+        make("ios-remote-simulator/server/main.rs"); // mã nguồn tải về, không phải của server
+        std::fs::remove_dir_all(home.join("remote-simulator")).unwrap();
+        adopt_old_folders(&home);
+        assert!(home.join("ios-remote-simulator/server/main.rs").exists());
+        std::fs::remove_dir_all(&home).unwrap();
+    }
 
     /// Chữ ký mẫu lấy từ bản server cũ; app kiểm theo đúng cách này nên không được đổi.
     #[test]

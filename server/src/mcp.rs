@@ -157,7 +157,7 @@ pub fn respond(reports: &Path, msg: Value) -> Option<Value> {
         "initialize" => {
             let asked = params["protocolVersion"].as_str().filter(|v| VERSIONS.contains(v)).unwrap_or(VERSIONS[0]);
             json!({"protocolVersion": asked, "capabilities": {"tools": {}},
-                   "serverInfo": {"name": "ios-remote-simulator", "title": "Remote Simulator bugs", "version": env!("CARGO_PKG_VERSION")},
+                   "serverInfo": {"name": "remote-simulator", "title": "Remote Simulator bugs", "version": env!("CARGO_PKG_VERSION")},
                    "instructions": INSTRUCTIONS})
         }
         "ping" => json!({}),
@@ -180,7 +180,7 @@ pub fn respond(reports: &Path, msg: Value) -> Option<Value> {
 }
 
 // ── Kết nối agent ───────────────────────────────────────────────────
-const NAME: &str = "ios-bugs";
+const NAME: &str = "simulator-bugs";
 
 /// Bọc cho shell khi có ký tự lạ, để lệnh in ra chép vào Terminal là chạy.
 pub fn shell_word(s: &str) -> String {
@@ -190,7 +190,7 @@ pub fn shell_word(s: &str) -> String {
 /// Lệnh chạy MCP của bản đang dùng. `start.sh` tự khai tên nó, để agent gọi qua nó chứ không gọi thẳng file build.
 pub fn launcher() -> String {
     let exe = || std::env::current_exe().ok().map(|p| p.to_string_lossy().into_owned());
-    std::env::var("REMOTE_SIM_LAUNCHER").ok().or_else(exe).unwrap_or("ios-remote-simulator".into())
+    std::env::var("REMOTE_SIM_LAUNCHER").ok().or_else(exe).unwrap_or("remote-simulator".into())
 }
 fn snippets(command: &[String]) -> (String, String) {
     let line = command.iter().map(|w| shell_word(w)).collect::<Vec<_>>().join(" ");
@@ -206,7 +206,9 @@ pub fn install(reports: Option<&Path>) -> Result<(), Box<dyn std::error::Error +
     let (line, config) = snippets(&command);
     let claude = |args: &[&str]| std::process::Command::new("claude").args(args).output();
     // Gỡ mục cùng tên của lần cài trước, vì `add` không ghi đè.
-    let _ = claude(&["mcp", "remove", "--scope", "user", NAME]);
+    for name in [NAME, "ios-bugs"] {
+        let _ = claude(&["mcp", "remove", "--scope", "user", name]); // tên trước 0.3 là ios-bugs
+    }
     let mut add = vec!["mcp", "add", "--scope", "user", NAME, "--"];
     add.extend(command.iter().map(String::as_str));
     match claude(&add) {
@@ -248,7 +250,7 @@ mod tests {
         let (line, config) = snippets(&["/a b/it's".into(), "mcp".into()]);
         assert_eq!(line, r"'/a b/it'\''s' mcp");
         let config: Value = serde_json::from_str(&config).unwrap();
-        assert_eq!(config["mcpServers"]["ios-bugs"], json!({"command": "/a b/it's", "args": ["mcp"]}));
+        assert_eq!(config["mcpServers"]["simulator-bugs"], json!({"command": "/a b/it's", "args": ["mcp"]}));
         let hello = respond(Path::new("/"), json!({"id": 1, "method": "initialize"})).unwrap();
         assert!(hello["result"]["instructions"].as_str().unwrap().contains("list_bugs"));
     }

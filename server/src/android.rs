@@ -32,8 +32,8 @@ use crate::{
 // Giao thức của scrcpy là nội bộ và đổi theo phiên bản, nên ghim đúng bản này.
 const VERSION: &str = "5.2";
 const SHA256: &str = "24c077cb675b72adfa759e9d46a561585201a999fba172e196de85c71aae7e56";
-const JAR: &str = "/data/local/tmp/ios-remote-simulator.jar";
-const VIDEO: &str = "/data/local/tmp/ios-remote-simulator.mp4";
+const JAR: &str = "/data/local/tmp/remote-simulator.jar";
+const VIDEO: &str = "/data/local/tmp/remote-simulator.mp4";
 const DONE: &str = "[xong]";
 const NO_APP: &str = "Chưa xác định được app đang mở";
 
@@ -544,7 +544,7 @@ impl Drop for Forward {
     }
 }
 
-const STOP_VIDEO: &str = "for p in $(pidof screenrecord); do grep -q ios-remote-simulator /proc/$p/cmdline && kill -INT $p; done";
+const STOP_VIDEO: &str = "for p in $(pidof screenrecord); do grep -q remote-simulator /proc/$p/cmdline && kill -INT $p; done";
 
 fn opened(out: &str, message: &str) -> Result<()> {
     if out.contains("Error") { Err(Error::command(message)) } else { Ok(()) }

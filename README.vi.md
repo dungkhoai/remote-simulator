@@ -2,13 +2,13 @@
 
 [English](README.md) | **Tiếng Việt**
 
-Điều khiển và test app trên iOS Simulator và máy ảo Android của máy Mac bằng iPhone. App iPhone hiện simulator toàn màn hình, công cụ nằm trong một nút nổi kéo được.
+Điều khiển và test app trên iOS Simulator và máy ảo Android của máy Mac bằng iPhone hoặc điện thoại Android. App hiện simulator toàn màn hình, công cụ nằm trong một nút nổi kéo được.
 
 <table>
   <tr>
-    <td><img src="https://raw.githubusercontent.com/dungkhoai/ios-remote-simulator/main/docs/screenshots/vi/devices.jpg" width="240" alt="Danh sách máy ảo iOS và Android trên máy Mac"></td>
-    <td><img src="https://raw.githubusercontent.com/dungkhoai/ios-remote-simulator/main/docs/screenshots/vi/tools.jpg" width="240" alt="Bảng công cụ trên máy ảo iOS"></td>
-    <td><img src="https://raw.githubusercontent.com/dungkhoai/ios-remote-simulator/main/docs/screenshots/vi/mark-bug.jpg" width="240" alt="Khoanh vùng lỗi và ghi chú"></td>
+    <td><img src="https://raw.githubusercontent.com/dungkhoai/remote-simulator/main/docs/screenshots/vi/devices.jpg" width="240" alt="Danh sách máy ảo iOS và Android trên máy Mac"></td>
+    <td><img src="https://raw.githubusercontent.com/dungkhoai/remote-simulator/main/docs/screenshots/vi/tools.jpg" width="240" alt="Bảng công cụ trên máy ảo iOS"></td>
+    <td><img src="https://raw.githubusercontent.com/dungkhoai/remote-simulator/main/docs/screenshots/vi/mark-bug.jpg" width="240" alt="Khoanh vùng lỗi và ghi chú"></td>
   </tr>
   <tr>
     <td align="center">Máy ảo trên máy Mac</td>
@@ -16,9 +16,9 @@
     <td align="center">Khoanh bug</td>
   </tr>
   <tr>
-    <td><img src="https://raw.githubusercontent.com/dungkhoai/ios-remote-simulator/main/docs/screenshots/vi/ruler.jpg" width="240" alt="Thước đo theo point"></td>
-    <td><img src="https://raw.githubusercontent.com/dungkhoai/ios-remote-simulator/main/docs/screenshots/vi/android.jpg" width="240" alt="Bảng công cụ trên máy ảo Android, có nút Quay lại"></td>
-    <td><img src="https://raw.githubusercontent.com/dungkhoai/ios-remote-simulator/main/docs/screenshots/vi/android-mark-bug.jpg" width="240" alt="Khoanh vùng lỗi trên máy ảo Android, đo bằng dp"></td>
+    <td><img src="https://raw.githubusercontent.com/dungkhoai/remote-simulator/main/docs/screenshots/vi/ruler.jpg" width="240" alt="Thước đo theo point"></td>
+    <td><img src="https://raw.githubusercontent.com/dungkhoai/remote-simulator/main/docs/screenshots/vi/android.jpg" width="240" alt="Bảng công cụ trên máy ảo Android, có nút Quay lại"></td>
+    <td><img src="https://raw.githubusercontent.com/dungkhoai/remote-simulator/main/docs/screenshots/vi/android-mark-bug.jpg" width="240" alt="Khoanh vùng lỗi trên máy ảo Android, đo bằng dp"></td>
   </tr>
   <tr>
     <td align="center">Thước đo</td>
@@ -32,21 +32,35 @@
 Cần chip Apple và Xcode. Một lệnh cài hết phần còn lại:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/dungkhoai/ios-remote-simulator/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/dungkhoai/remote-simulator/main/install.sh | sh
 ```
 
 Sau đó chạy, server in ra mã QR:
 
 ```sh
-ios-remote-simulator
+remote-simulator
 ```
 
 Lần chạy đầu có tải Baguette (46 MB, có kiểm tra mã băm). Muốn cập nhật thì chạy lại lệnh cài. Muốn chạy từ mã nguồn thì cài Rust (`brew install rust`) rồi dùng `./start.sh`.
 
+## Cài app lên điện thoại Android
+
+Cần Android 8 trở lên. Trên điện thoại, tải [remote-simulator.apk](https://github.com/dungkhoai/remote-simulator/releases/latest/download/remote-simulator.apk), mở tệp và cho phép trình duyệt cài app khi Android hỏi. Mở app và quét mã QR. Muốn cập nhật thì cài APK mới đè lên bản cũ.
+
+Muốn tự build thì mở `app/android` bằng Android Studio rồi bấm Run.
+
+<table>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/dungkhoai/remote-simulator/main/docs/screenshots/android-app-devices.jpg" width="240" alt="Danh sách máy trong app Android"></td>
+    <td><img src="https://raw.githubusercontent.com/dungkhoai/remote-simulator/main/docs/screenshots/android-app-tools.jpg" width="240" alt="Bảng công cụ trong app Android"></td>
+    <td><img src="https://raw.githubusercontent.com/dungkhoai/remote-simulator/main/docs/screenshots/android-app-logs.jpg" width="240" alt="Log trực tiếp trong app Android"></td>
+  </tr>
+</table>
+
 ## Cài app lên iPhone
 
 ```sh
-cd app && xcodegen generate && open RemoteSimulator.xcodeproj
+cd app/ios && xcodegen generate && open RemoteSimulator.xcodeproj
 ```
 
 Trong Xcode, chọn Team ở mục Signing & Capabilities, đổi Bundle Identifier nếu bị trùng, chọn iPhone rồi bấm Run. Mở app và quét mã QR. Nút máy tính ở góc trên để thêm và chuyển giữa nhiều máy Mac.
@@ -67,7 +81,7 @@ Lần kết nối đầu có tải scrcpy-server (0,7 MB, có kiểm tra mã bă
 
 | | Đường đi | Khi nào |
 | --- | --- | --- |
-| Cùng Wi-Fi | Thẳng từ iPhone tới máy Mac, mã hoá, ghim chứng chỉ theo mã QR | Luôn được ưu tiên |
+| Cùng Wi-Fi | Thẳng từ điện thoại tới máy Mac, mã hoá, ghim chứng chỉ theo mã QR | Luôn được ưu tiên |
 | Khác mạng | Qua Cloudflare Tunnel, không cần tài khoản hay mở cổng | Khi không tới được máy Mac trong Wi-Fi |
 
 Địa chỉ Cloudflare miễn phí đổi mỗi lần server khởi động lại. Server để địa chỉ mới, có chữ ký, vào một hộp thư trên ntfy.sh có tên suy ra từ token; app tự đọc nên không phải quét lại mã.
@@ -85,11 +99,11 @@ Khi đi qua Cloudflare, họ giải mã được dữ liệu trên đường tru
 **Bàn phím** có hai cách nhập:
 
 - Bật công tắc "Bàn phím của máy ảo", rồi chạm vào ô nhập và gõ trên máy ảo như điện thoại thật. Chỉ cần bật một lần cho mỗi máy ảo.
-- Gõ bằng bàn phím iPhone rồi gửi sang. Cách này nhập được tiếng Việt và emoji.
+- Gõ bằng bàn phím điện thoại rồi gửi sang. Cách này nhập được tiếng Việt và emoji.
 
 **Khoanh bug:** màn hình đứng lại, kéo để vẽ vùng lỗi rồi ghi chú cho vùng đó. Chạm vào vùng để sửa hoặc xoá. Có thể khoanh nhiều vùng, mỗi vùng có ảnh cắt và toạ độ riêng trong báo cáo.
 
-Cả hai kiểu báo bug lưu vào `~/ios-remote-simulator/bug-reports` (hoặc `bug-reports/` cạnh mã nguồn khi chạy `./start.sh`): `report.md`, ảnh đã khoanh, log 2 phút gần nhất và file crash trong 15 phút gần nhất nếu có.
+Cả hai kiểu báo bug lưu vào `~/remote-simulator/bug-reports` (hoặc `bug-reports/` cạnh mã nguồn khi chạy `./start.sh`): `report.md`, ảnh đã khoanh, log 2 phút gần nhất và file crash trong 15 phút gần nhất nếu có.
 
 ## Cho agent đọc bug (MCP)
 
@@ -98,7 +112,7 @@ Hai công cụ, chỉ đọc: `list_bugs` (danh sách, lọc được theo app h
 Trên cùng máy Mac, server không cần đang chạy:
 
 ```sh
-ios-remote-simulator mcp --install
+remote-simulator mcp --install
 ```
 
 Lệnh này thêm công cụ vào Claude Code cho mọi dự án, và in cách nối Codex, Cursor cùng các agent khác. Chạy từ mã nguồn thì dùng `./start.sh mcp --install`. Server tự hướng dẫn agent cách dùng, nên bạn chỉ cần nói "sửa bug tôi vừa khoanh".
@@ -106,7 +120,7 @@ Lệnh này thêm công cụ vào Claude Code cho mọi dự án, và in cách n
 Khi server đang chạy, MCP cũng có ở `/mcp` qua HTTP với cùng token. Server in sẵn lệnh này dưới mã QR khi khởi động:
 
 ```sh
-claude mcp add --transport http ios-bugs http://127.0.0.1:7444/mcp --header "Authorization: Bearer $(cat ~/.config/ios-remote-simulator/token)"
+claude mcp add --transport http simulator-bugs http://127.0.0.1:7444/mcp --header "Authorization: Bearer $(cat ~/.config/remote-simulator/token)"
 ```
 
 Token này cho toàn quyền điều khiển simulator, chỉ đưa cho agent bạn tin.
@@ -122,12 +136,12 @@ Token này cho toàn quyền điều khiển simulator, chỉ đưa cho agent b�
 
 ## Cần biết
 
-- Mã QR cho toàn quyền điều khiển simulator, đừng chia sẻ. Token và khoá nằm ở `~/.config/ios-remote-simulator`.
+- Mã QR cho toàn quyền điều khiển simulator, đừng chia sẻ. Token và khoá nằm ở `~/.config/remote-simulator`.
 - `print()` không vào log hệ thống nên không hiện trong mục Log. Dùng `Logger` hoặc `NSLog`.
 - Vừa chuyển app thì mục log, CPU và báo bug có thể còn ghi app cũ trong vài giây, vì iOS báo chậm.
 - Số khung/s là ước lượng từ luồng hình, đứng yên thì về gần 0.
 - iPhone Duo không hiện trong danh sách.
-- CPU và RAM đo trên máy Mac, chỉ để so sánh tương đối, không thay cho số đo trên iPhone thật.
+- CPU và RAM đo trên máy Mac, chỉ để so sánh tương đối, không thay cho số đo trên điện thoại thật.
 - Mở Device Hub của Xcode 27 thì nút Home, khoá có thể không ăn, đôi khi cả cảm ứng, và chỉ gửi được chữ không dấu. App sẽ báo; bấm Sửa thì hết nhưng các app đang mở trong simulator bị đóng.
 
 ## Cấu trúc
@@ -135,7 +149,8 @@ Token này cho toàn quyền điều khiển simulator, chỉ đưa cho agent b�
 - `server/`: server viết bằng Rust. `main.rs` là tuỳ chọn và đường dẫn, `setup.rs` là token, chứng chỉ, tunnel và mã QR, `live.rs` là luồng hình, cảm ứng và log, `api.rs` là công cụ và báo bug, `android.rs` là phần riêng của Android, `mcp.rs` là MCP.
 - Baguette 0.6.2: lấy hình H.264 và gửi cảm ứng. Đã ghim phiên bản vì nó dùng API riêng của Apple; sau khi cập nhật Xcode hãy thử lại.
 - scrcpy-server 5.2: phần tương tự cho Android. Giao thức của nó đổi theo phiên bản nên cũng được ghim.
-- `app/`: app SwiftUI, dự án sinh từ `project.yml`.
+- `app/ios/`: app iPhone viết bằng SwiftUI, dự án sinh từ `project.yml`.
+- `app/android/`: app Android viết bằng Kotlin và Jetpack Compose.
 
 ## Giấy phép
 

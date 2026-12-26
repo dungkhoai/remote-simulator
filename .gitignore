@@ -2,5 +2,11 @@ bug-reports/
 .DS_Store
 *.xcodeproj/
 build/
-app/Info.plist
+app/ios/Info.plist
 target/
+app/android/.gradle/
+app/android/.kotlin/
+app/android/local.properties
+*.jks
+*.keystore
+keystore.properties

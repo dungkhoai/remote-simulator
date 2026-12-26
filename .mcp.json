@@ -1,5 +1,5 @@
 {
   "mcpServers": {
-    "ios-bugs": { "command": "./start.sh", "args": ["mcp"] }
+    "simulator-bugs": { "command": "./start.sh", "args": ["mcp"] }
   }
 }

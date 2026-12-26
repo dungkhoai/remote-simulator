@@ -17,19 +17,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,10 +38,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
@@ -75,7 +72,8 @@ class MainActivity : ComponentActivity() {
     var adding by remember { mutableStateOf(false) }
     val mac = macs.firstOrNull { it.fingerprint == selected } ?: macs.firstOrNull()
 
-    if (mac == null || adding) PairScreen(onClose = { adding = false }.takeIf { mac != null }) { onIncoming(it) }
+    if (adding) PairScreen(onClose = { adding = false }) { onIncoming(it) }
+    else if (mac == null) WelcomeScreen { adding = true }
     else key(mac.fingerprint, mac.token) {
         DevicesScreen(store, mac, macs, onSelect = { store.selected = it; selected = it }, onAdd = { adding = true }, onUnpair = { store.remove(mac); macs = store.all() })
     }
@@ -132,9 +130,9 @@ class MainActivity : ComponentActivity() {
     if (settings) return SettingsPage { settings = false }
     if (history && h != null) return BugHistoryPage(h) { history = false }
 
-    val bar = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    Scaffold(Modifier.nestedScroll(bar.nestedScrollConnection), topBar = {
-        LargeTopAppBar({ Text(mac.name, maxLines = 1) }, scrollBehavior = bar, actions = { GlyphButton(R.drawable.ic_settings, stringResource(R.string.settings)) { settings = true } }, navigationIcon = {
+    val reason = offline
+    Scaffold(topBar = {
+        CenterAlignedTopAppBar({ Text(mac.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }, actions = { GlyphButton(R.drawable.ic_settings, stringResource(R.string.settings)) { settings = true } }, navigationIcon = {
             Box {
                 GlyphButton(R.drawable.ic_desktop_mac, stringResource(R.string.macs)) { menu = true }
                 DropdownMenu(menu, { menu = false }) {
@@ -148,19 +146,14 @@ class MainActivity : ComponentActivity() {
             }
         })
     }) { pad ->
-        PullToRefreshBox(refreshing, { scope.launch { refreshing = true; load(true); refreshing = false } }, Modifier.fillMaxSize().padding(pad)) {
+        if (reason != null) OfflinePage(reason, refreshing, onRetry = { scope.launch { refreshing = true; load(true); refreshing = false } }, onScan = onAdd, modifier = Modifier.padding(pad))
+        else PullToRefreshBox(refreshing, { scope.launch { refreshing = true; load(true); refreshing = false } }, Modifier.fillMaxSize().padding(pad)) {
             val list = sims
             val historyRow: @Composable () -> Unit = {
                 ListItem({ Text(stringResource(R.string.bug_history)) }, Modifier.clickable { history = true }, leadingContent = { Glyph(R.drawable.ic_history) })
             }
             LazyColumn(Modifier.fillMaxSize()) {
                 when {
-                    offline != null -> item {
-                        Notice(R.drawable.ic_wifi_off, stringResource(R.string.cant_connect), stringResource(R.string.cant_connect_hint) + "\n\n" + offline) {
-                            Button({ scope.launch { offline = null; load(true) } }) { Text(stringResource(R.string.try_again)) }
-                            TextButton({ context.openGuide() }) { Text(stringResource(R.string.how_to_use)) }
-                        }
-                    }
                     list == null -> item { Notice(null, stringResource(R.string.connecting), null) { CircularProgressIndicator() } }
                     list.isEmpty() -> item { historyRow(); Notice(R.drawable.ic_mobile_off, stringResource(R.string.no_simulators), stringResource(R.string.no_simulators_hint)) {} }
                     else -> {

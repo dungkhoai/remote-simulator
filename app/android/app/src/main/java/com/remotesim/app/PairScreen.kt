@@ -8,7 +8,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.SystemClock
 import android.provider.Settings
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.camera.core.CameraSelector
@@ -22,7 +21,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,16 +28,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -71,7 +65,7 @@ import java.util.concurrent.Executors
 
 private fun Context.cameraAllowed() = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
-@Composable fun PairScreen(onClose: (() -> Unit)?, onPair: (Pairing) -> Unit) {
+@Composable fun PairScreen(onClose: () -> Unit, onPair: (Pairing) -> Unit) {
     val context = LocalContext.current
     var allowed by remember { mutableStateOf(context.cameraAllowed()) }
     var refused by remember { mutableStateOf(false) } // hệ thống không hỏi nữa, phải vào Cài đặt
@@ -86,18 +80,12 @@ private fun Context.cameraAllowed() = ContextCompat.checkSelfPermission(this, Ma
     fun request() { askedAt = SystemClock.elapsedRealtime(); ask.launch(Manifest.permission.CAMERA) }
     fun handle(s: String) { Pairing.parse(s).let { if (it == null) invalid = true else { invalid = false; onPair(it) } } }
 
-    if (onClose != null) BackHandler(onBack = onClose)
     LaunchedEffect(Unit) { if (!allowed && !missing) request() }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { allowed = context.cameraAllowed() }
 
-    Scaffold(topBar = {
-        LargeTopAppBar({ Text(stringResource(R.string.add_mac)) }, navigationIcon = { if (onClose != null) GlyphButton(R.drawable.ic_close, stringResource(R.string.close), onClick = onClose) })
-    }) { pad ->
+    Page(stringResource(R.string.add_mac), onClose) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(20.dp), Alignment.CenterHorizontally) {
-            Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-                Step(1, stringResource(R.string.step_run, "remote\u2011simulator"))
-                Step(2, stringResource(R.string.step_scan))
-            }
+            Text(stringResource(R.string.scan_hint, "remote\u2011simulator"), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             Box(Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh), Alignment.Center) {
                 when {
                     missing -> Text(stringResource(R.string.no_camera), Modifier.padding(32.dp), textAlign = TextAlign.Center)
@@ -119,16 +107,8 @@ private fun Context.cameraAllowed() = ContextCompat.checkSelfPermission(this, Ma
                 Glyph(R.drawable.ic_content_paste, modifier = Modifier.padding(end = 8.dp).size(18.dp))
                 Text(stringResource(R.string.paste_link))
             }
-            TextButton({ context.openGuide() }) { Text(stringResource(R.string.how_to_use)) }
         }
     }
-}
-
-@Composable private fun Step(n: Int, text: String) = Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-    Box(Modifier.size(28.dp).background(MaterialTheme.colorScheme.primary, CircleShape), Alignment.Center) {
-        Text("$n", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelLarge)
-    }
-    Text(text)
 }
 
 @Composable private fun Scanner(onMissing: () -> Unit, onCode: (String) -> Unit) {

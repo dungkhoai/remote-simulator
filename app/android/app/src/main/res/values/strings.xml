@@ -2,8 +2,6 @@
 <resources>
     <string name="app_name" translatable="false">Remote Sim</string>
     <string name="add_mac">Add a Computer</string>
-    <string name="step_run">On your computer, open Terminal and run %1$s</string>
-    <string name="step_scan">Scan the QR code shown in Terminal</string>
     <string name="camera_needed">Allow the camera to scan the code</string>
     <string name="allow_camera">Allow Camera</string>
     <string name="open_settings">Open Settings</string>
@@ -26,7 +24,6 @@
     <string name="starting">Starting, this can take a minute…</string>
     <string name="connecting">Connecting…</string>
     <string name="cant_connect">Can’t Connect</string>
-    <string name="cant_connect_hint">Check that your computer is on and online, and that the server is running.</string>
     <string name="try_again">Try Again</string>
     <string name="no_simulators">No Simulators</string>
     <string name="no_simulators_hint">Create a simulator in Xcode or an emulator in Android Studio, then pull down to refresh.</string>
@@ -264,4 +261,19 @@
         <item>This report can’t be edited</item>
         <item>This bug has changed. Open it again, then edit.</item>
     </string-array>
+    <string name="welcome_text">Control and test apps in the simulators on your computer, right from this phone.</string>
+    <string name="install_title">Install the server on your computer</string>
+    <string name="install_text">Paste this command into Terminal.</string>
+    <string name="send_command">Send command to your computer</string>
+    <string name="run_title">Run the server</string>
+    <string name="run_text">The QR code to scan appears in Terminal.</string>
+    <string name="scan">Scan QR Code</string>
+    <string name="full_guide">Read the full guide</string>
+    <string name="scan_hint">Run %1$s on your computer, then point the camera at the QR code in Terminal.</string>
+    <string name="offline_check">Check your computer</string>
+    <string name="offline_check_text">It’s on, awake and online.</string>
+    <string name="offline_run">Run the server again</string>
+    <string name="offline_run_text">Open Terminal on your computer and run this command.</string>
+    <string name="offline_pair">Still not working? Pair again</string>
+    <string name="offline_pair_text">Needed if the pairing code has changed.</string>
 </resources>

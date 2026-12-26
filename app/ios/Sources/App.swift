@@ -17,12 +17,12 @@ struct RemoteSimulatorApp: App {
                         macs = Pairing.all()
                     }.id(mac.t + mac.f)
                 } else {
-                    PairView(cancellable: false) { incoming = $0 }
+                    WelcomeView { adding = true }
                 }
             }
             // Hộp hỏi chỉ hiện được khi bảng đã đóng hẳn.
             .sheet(isPresented: $adding, onDismiss: { incoming = scanned; scanned = nil }) {
-                PairView(cancellable: true) { scanned = $0; adding = false }
+                PairView { scanned = $0; adding = false }
             }
             .onAppear { (Appearance(rawValue: UserDefaults.standard.string(forKey: Appearance.key) ?? "") ?? .system).apply() }
             .onOpenURL { incoming = Pairing(link: $0.absoluteString) }
@@ -73,7 +73,7 @@ struct DevicesView: View {
                 section("Android", sims.filter { !$0.booted && $0.isAndroid })
             }
             .overlay { placeholder }
-            .navigationTitle(pairing.n)
+            .navigationTitle(pairing.n).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { macMenu }
                 ToolbarItem(placement: .topBarTrailing) { Button("Cài đặt", systemImage: "gearshape") { settings = true } }
@@ -95,15 +95,7 @@ struct DevicesView: View {
     @ViewBuilder private var placeholder: some View {
         if sims.isEmpty {
             if let offline {
-                ContentUnavailableView {
-                    Label("Không kết nối được", systemImage: "wifi.exclamationmark")
-                } description: {
-                    Text("Kiểm tra máy Mac đang bật, có mạng và server đang chạy.")
-                    Text(offline).font(.footnote)
-                } actions: {
-                    Button("Thử lại") { Task { await load(reconnect: true) } }.buttonStyle(.borderedProminent)
-                    GuideLink { Text("Cách dùng") }
-                }
+                OfflineView(reason: offline, onRetry: { await load(reconnect: true) }, onScan: onAdd)
             } else if host == nil {
                 ProgressView("Đang kết nối…")
             } else {

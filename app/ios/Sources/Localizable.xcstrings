@@ -1545,22 +1545,6 @@
         }
       }
     },
-    "Kiểm tra máy Mac đang bật, có mạng và server đang chạy.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check that your computer is on and online, and that the server is running."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kiểm tra máy tính đang bật, có mạng và server đang chạy."
-          }
-        }
-      }
-    },
     "Kéo để khoanh vùng lỗi": {
       "localizations": {
         "en": {
@@ -2267,22 +2251,6 @@
         }
       }
     },
-    "Quét mã QR hiện ra trong Terminal": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scan the QR code shown in Terminal"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quét mã QR hiện ra trong Terminal"
-          }
-        }
-      }
-    },
     "Return": {
       "localizations": {
         "en": {
@@ -2746,22 +2714,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toàn màn hình"
-          }
-        }
-      }
-    },
-    "Trên máy Mac, mở Terminal và chạy %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On your computer, open Terminal and run %@"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trên máy tính, mở Terminal và chạy %@"
           }
         }
       }
@@ -3464,6 +3416,246 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ẩn"
+          }
+        }
+      }
+    },
+    "Điều khiển và test app trong máy ảo trên máy tính, ngay từ điện thoại này.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Control and test apps in the simulators on your computer, right from this phone."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điều khiển và test app trong máy ảo trên máy tính, ngay từ điện thoại này."
+          }
+        }
+      }
+    },
+    "Cài server trên máy tính": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install the server on your computer"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài server trên máy tính"
+          }
+        }
+      }
+    },
+    "Dán lệnh này vào Terminal.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste this command into Terminal."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dán lệnh này vào Terminal."
+          }
+        }
+      }
+    },
+    "Gửi lệnh sang máy tính": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send command to your computer"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gửi lệnh sang máy tính"
+          }
+        }
+      }
+    },
+    "Chạy server": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run the server"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạy server"
+          }
+        }
+      }
+    },
+    "Quét mã QR": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan QR Code"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quét mã QR"
+          }
+        }
+      }
+    },
+    "Xem hướng dẫn đầy đủ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read the full guide"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem hướng dẫn đầy đủ"
+          }
+        }
+      }
+    },
+    "Chạy %@ trên máy tính, rồi hướng camera vào mã QR trong Terminal.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run %@ on your computer, then point the camera at the QR code in Terminal."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạy %@ trên máy tính, rồi hướng camera vào mã QR trong Terminal."
+          }
+        }
+      }
+    },
+    "Mã QR để quét sẽ hiện trong Terminal.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The QR code to scan appears in Terminal."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mã QR để quét sẽ hiện trong Terminal."
+          }
+        }
+      }
+    },
+    "Kiểm tra máy tính": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check your computer"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra máy tính"
+          }
+        }
+      }
+    },
+    "Máy đang bật, không ngủ và có mạng.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It’s on, awake and online."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy đang bật, không ngủ và có mạng."
+          }
+        }
+      }
+    },
+    "Chạy lại server": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run the server again"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạy lại server"
+          }
+        }
+      }
+    },
+    "Mở Terminal trên máy tính và chạy lệnh này.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Terminal on your computer and run this command."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Terminal trên máy tính và chạy lệnh này."
+          }
+        }
+      }
+    },
+    "Vẫn không được thì ghép nối lại": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still not working? Pair again"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vẫn không được thì ghép nối lại"
+          }
+        }
+      }
+    },
+    "Cần làm khi mã ghép nối đã đổi.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needed if the pairing code has changed."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần làm khi mã ghép nối đã đổi."
           }
         }
       }

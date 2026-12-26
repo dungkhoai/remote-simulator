@@ -2,7 +2,6 @@ import AVFoundation
 import SwiftUI
 
 struct PairView: View {
-    let cancellable: Bool
     let onPair: (Pairing) -> Void
     @State private var camera = QRScanner.Access.ready
     @State private var invalid = false
@@ -11,10 +10,8 @@ struct PairView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 24) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        step(1, Text("Trên máy Mac, mở Terminal và chạy \(Text(verbatim: "remote\u{2011}simulator").font(.callout.monospaced().bold()))"))
-                        step(2, Text("Quét mã QR hiện ra trong Terminal"))
-                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    Text("Chạy \(Text(verbatim: "remote\u{2011}simulator").font(.callout.monospaced().bold())) trên máy tính, rồi hướng camera vào mã QR trong Terminal.")
+                        .multilineTextAlignment(.center).foregroundStyle(.secondary)
 
                     ZStack {
                         QRScanner(onAccess: { camera = $0 }, onCode: handle)
@@ -36,19 +33,12 @@ struct PairView: View {
                         if invalid { Label("Đây không phải mã của Remote Simulator.", systemImage: "exclamationmark.circle").foregroundStyle(.red).font(.subheadline) }
                         PasteButton(payloadType: String.self) { s in Task { @MainActor in handle(s.first ?? "") } }.buttonBorderShape(.capsule)
                         Text("Hoặc dán liên kết ghép nối").font(.footnote).foregroundStyle(.secondary)
-                        GuideLink { Text("Cách dùng") }.font(.subheadline).padding(.top, 8)
                     }
                 }.padding()
             }
-            .navigationTitle("Thêm máy Mac").navigationBarTitleDisplayMode(cancellable ? .inline : .large)
-            .toolbar { if cancellable { ToolbarItem(placement: .cancellationAction) { CloseButton() } } }
+            .navigationTitle("Thêm máy Mac").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } }
         }
-    }
-    private func step(_ n: Int, _ text: Text) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(verbatim: "\(n)").font(.subheadline.bold()).foregroundStyle(.white).frame(width: 26, height: 26).background(.tint, in: Circle())
-            text
-        }.accessibilityElement(children: .combine)
     }
     private func handle(_ s: String) {
         if let p = Pairing(link: s) { invalid = false; onPair(p) } else { invalid = true }

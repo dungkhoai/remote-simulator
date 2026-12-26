@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add_mac">Thêm máy tính</string>
-    <string name="step_run">Trên máy tính, mở Terminal và chạy %1$s</string>
-    <string name="step_scan">Quét mã QR hiện ra trong Terminal</string>
     <string name="camera_needed">Cho phép camera để quét mã</string>
     <string name="allow_camera">Cho phép camera</string>
     <string name="open_settings">Mở Cài đặt</string>
@@ -25,7 +23,6 @@
     <string name="starting">Đang bật, có thể mất một phút…</string>
     <string name="connecting">Đang kết nối…</string>
     <string name="cant_connect">Không kết nối được</string>
-    <string name="cant_connect_hint">Kiểm tra máy tính đang bật, có mạng và server đang chạy.</string>
     <string name="try_again">Thử lại</string>
     <string name="no_simulators">Chưa có máy ảo</string>
     <string name="no_simulators_hint">Tạo máy ảo trong Xcode hoặc Android Studio rồi kéo xuống để tải lại.</string>
@@ -222,4 +219,19 @@
         <item>Báo cáo này không sửa được</item>
         <item>Bug này đã đổi, hãy mở lại rồi sửa</item>
     </string-array>
+    <string name="welcome_text">Điều khiển và test app trong máy ảo trên máy tính, ngay từ điện thoại này.</string>
+    <string name="install_title">Cài server trên máy tính</string>
+    <string name="install_text">Dán lệnh này vào Terminal.</string>
+    <string name="send_command">Gửi lệnh sang máy tính</string>
+    <string name="run_title">Chạy server</string>
+    <string name="run_text">Mã QR để quét sẽ hiện trong Terminal.</string>
+    <string name="scan">Quét mã QR</string>
+    <string name="full_guide">Xem hướng dẫn đầy đủ</string>
+    <string name="scan_hint">Chạy %1$s trên máy tính, rồi hướng camera vào mã QR trong Terminal.</string>
+    <string name="offline_check">Kiểm tra máy tính</string>
+    <string name="offline_check_text">Máy đang bật, không ngủ và có mạng.</string>
+    <string name="offline_run">Chạy lại server</string>
+    <string name="offline_run_text">Mở Terminal trên máy tính và chạy lệnh này.</string>
+    <string name="offline_pair">Vẫn không được thì ghép nối lại</string>
+    <string name="offline_pair_text">Cần làm khi mã ghép nối đã đổi.</string>
 </resources>

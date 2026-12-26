@@ -3,6 +3,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/dungkhoai/remote-simulator/main/install.sh | sh
 set -eu
 VERSION=0.4.3
+TAG=v0.4.3
 SHA256=ac8cf7c0c803c5e6169731467db10d10a33c5a351e892cfd7aa01e215402aa73
 SHA256_LINUX=dc6f742aa7a722e2ed6ba41dc12cbd0d57d8f93fc3d96e1d0aa3e1a1a13b1372
 BIN="${IRS_BIN:-$HOME/.local/bin}"
@@ -23,7 +24,7 @@ else
   KIND=macos-arm64
   hash_of() { shasum -a 256 "$1" | cut -d' ' -f1; }
 fi
-URL="${IRS_URL:-https://github.com/dungkhoai/remote-simulator/releases/download/v$VERSION/remote-simulator-$KIND.tar.gz}"
+URL="${IRS_URL:-https://github.com/dungkhoai/remote-simulator/releases/download/$TAG/remote-simulator-$KIND.tar.gz}"
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT

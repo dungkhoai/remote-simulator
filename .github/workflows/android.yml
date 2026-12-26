@@ -1,0 +1,40 @@
+# A tag android-v1.2.3 tests, builds and publishes only the Android app.
+name: Android
+on:
+  push:
+    tags: [android-v*]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Test
+        run: |
+          [ "$GITHUB_REF_NAME" = "android-v$(sh release.sh version android)" ] || { echo "The tag does not match build.gradle.kts"; exit 1; }
+          cd app/android && JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew testDebugUnitTest
+      - name: Build the signed app
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          CERTIFICATE: 1a072f595a9c8632794d19cd4b0e0c275382687ff047cb40b7117fbcfb3f6b4d
+        run: |
+          trap 'rm -f "$RUNNER_TEMP/key" app/android/keystore.properties' EXIT
+          printf %s "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/key"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$RUNNER_TEMP/key" "$PASSWORD" "$ALIAS" "$PASSWORD" > app/android/keystore.properties
+          JAVA_HOME="$JAVA_HOME_21_X64" sh release.sh android
+          # With another key, phones could not install it over the version they have.
+          "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)" verify --print-certs server/target/dist/remote-simulator.apk | grep -q "$CERTIFICATE"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk=server/target/dist/remote-simulator.apk
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false --title "Android ${GITHUB_REF_NAME#android-v}" --generate-notes "$apk"
+          # The download link points to the newest release, which is the server's.
+          gh release upload "$(gh release view --json tagName --jq .tagName)" "$apk" --clobber

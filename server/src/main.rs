@@ -1,0 +1,264 @@
+//! Server cho app Remote Simulator. Chạy trên máy Mac có máy ảo.
+//!
+//!   iPhone (Wi-Fi) --TLS, ghim chứng chỉ--> server --> baguette, simctl
+//!   iPhone (4G/5G) --Cloudflare tunnel----> server --> baguette, simctl
+mod android;
+mod api;
+mod device;
+mod live;
+mod mcp;
+mod proc;
+mod setup;
+
+use std::{
+    collections::HashMap,
+    net::{SocketAddr, TcpListener},
+    path::PathBuf,
+    process::ExitCode,
+    sync::{Arc, Mutex, OnceLock},
+    time::Duration,
+};
+
+use axum::{
+    Router,
+    extract::DefaultBodyLimit,
+    middleware,
+    routing::{get, post},
+};
+use axum_server::{Handle, tls_rustls::RustlsConfig};
+use clap::{Parser, Subcommand};
+use sha2::{Digest, Sha256};
+use tokio::{
+    signal::unix::{SignalKind, signal},
+    sync::{Notify, watch},
+    time::timeout,
+};
+
+use android::Phone;
+use device::Device;
+use proc::{Error, Result, command, run};
+
+/// Chọn câu theo ngôn ngữ của máy Mac: tiếng Việt nếu máy dùng tiếng Việt, còn lại là tiếng Anh.
+pub fn t(en: &'static str, vi: &'static str) -> &'static str {
+    static VI: OnceLock<bool> = OnceLock::new();
+    let vietnamese = *VI.get_or_init(|| {
+        let out = std::process::Command::new("defaults").args(["read", "-g", "AppleLanguages"]).output();
+        out.is_ok_and(|o| String::from_utf8_lossy(&o.stdout).lines().nth(1).is_some_and(|l| l.trim().trim_matches('"').starts_with("vi")))
+    });
+    if vietnamese { vi } else { en }
+}
+#[macro_export]
+macro_rules! say {
+    ($en:literal, $vi:literal $(, $a:expr)*) => {
+        if $crate::t("", "vi").is_empty() { println!($en $(, $a)*) } else { println!($vi $(, $a)*) }
+    };
+}
+
+/// Control and test apps in the iOS Simulator and Android Emulator on this Mac from your iPhone.
+#[derive(Parser)]
+#[command(version)]
+pub struct Options {
+    #[command(subcommand)]
+    task: Option<Task>,
+    /// Port for the local network. The next port up is used by the tunnel, on this Mac only
+    #[arg(long, default_value_t = 7443, value_parser = clap::value_parser!(u16).range(1..65535))]
+    port: u16,
+    /// Local network only
+    #[arg(long)]
+    no_tunnel: bool,
+    /// Address of your own tunnel, pointing to port + 1
+    #[arg(long)]
+    public_origin: Option<String>,
+    /// ntfy server where the phone looks up the new address; leave empty to turn it off
+    #[arg(long, default_value = "https://ntfy.sh")]
+    mailbox: String,
+    /// Video limit in Mbps
+    #[arg(long, default_value_t = 8.0)]
+    pub max_bitrate: f64,
+    /// Where the token and certificate are kept [default: ~/.config/ios-remote-simulator]
+    #[arg(long)]
+    config_dir: Option<PathBuf>,
+    /// Where bug reports are saved
+    #[arg(long, env = "REMOTE_SIM_REPORTS", default_value_os_t = std::env::home_dir().unwrap_or_default().join("ios-remote-simulator/bug-reports"))]
+    pub reports_dir: PathBuf,
+    /// Change the token; every phone has to pair again
+    #[arg(long)]
+    reset_token: bool,
+    /// Boot this simulator at startup: a UDID, or avd-NAME for Android (can be repeated)
+    #[arg(long, value_name = "ID")]
+    device: Vec<String>,
+}
+#[derive(Subcommand)]
+enum Task {
+    /// Let an agent read bug reports over MCP (stdio)
+    Mcp {
+        /// Folder with the bug reports, if it is not the default one
+        reports: Option<PathBuf>,
+        /// Add this MCP server to Claude Code and print the setup for other agents
+        #[arg(long)]
+        install: bool,
+    },
+}
+
+#[derive(Clone)]
+pub enum Machine {
+    Ios(Arc<Device>),
+    Android(Arc<Phone>),
+}
+impl Machine {
+    async fn close(&self) {
+        match self {
+            Machine::Ios(d) => d.close().await,
+            Machine::Android(p) => p.close().await,
+        }
+    }
+}
+
+pub struct App {
+    pub opt: Options,
+    pub name: String,
+    pub public: Mutex<Option<String>>,
+    pub mailbox: Option<String>,
+    pub token_hash: [u8; 32],
+    devices: Mutex<HashMap<String, Machine>>,
+}
+impl App {
+    pub fn device(&self, id: &str) -> Result<Machine> {
+        let mut all = self.devices.lock().unwrap();
+        if let Some(m) = all.get(id) {
+            return Ok(m.clone());
+        }
+        let made = if let Some(name) = android::avd_name(id) {
+            Machine::Android(Arc::new(Phone::new(name)?))
+        } else if api::is_udid(id) {
+            Machine::Ios(Arc::new(Device::new(id.to_uppercase())))
+        } else {
+            return Err(Error::bad("Thiếu hoặc sai mã simulator"));
+        };
+        all.insert(id.into(), made.clone());
+        Ok(made)
+    }
+}
+
+fn routes(app: Arc<App>) -> Router {
+    Router::new()
+        .route("/rs/info", get(api::info))
+        .route("/rs/stats", get(api::stats))
+        .route("/rs/apps", get(api::apps))
+        .route("/rs/logs", get(live::logs))
+        .route("/rs/launch", post(api::launch))
+        .route("/rs/bug", post(api::bug))
+        .route("/rs/repair", post(api::repair))
+        .route("/rs/keyboard", get(api::keyboard).post(api::set_keyboard))
+        .route("/rs/type", post(api::type_text))
+        .route("/grid/api", get(api::grid))
+        .route("/grid/api/start", post(api::start))
+        .route("/grid/api/shutdown", post(api::shutdown))
+        .route("/mcp", post(api::mcp_http))
+        .route("/pasteboard", post(api::pasteboard))
+        .route("/openurl", post(api::open_url))
+        .route("/helper/{udid}/stream.avcc", get(live::video))
+        .route("/helper/{udid}/ws", get(live::control))
+        .route("/helper/{udid}/screenshot", get(api::screenshot))
+        .route("/helper/{udid}/recording/start", post(api::record_start))
+        .route("/helper/{udid}/recording/stop", post(api::record_stop))
+        .fallback(api::missing)
+        .layer(DefaultBodyLimit::max(48 * 1024 * 1024))
+        .layer(middleware::from_fn_with_state(app.clone(), api::guard))
+        .with_state(app)
+}
+
+#[tokio::main]
+async fn main() -> ExitCode {
+    let opt = Options::parse();
+    let outcome = match &opt.task {
+        Some(Task::Mcp { reports, install: true }) => mcp::install(reports.as_deref()),
+        Some(Task::Mcp { reports, .. }) => mcp::stdio(reports.as_ref().unwrap_or(&opt.reports_dir)).map_err(Into::into),
+        None => serve(opt).await,
+    };
+    if let Err(e) = outcome {
+        eprintln!("{e}");
+        return ExitCode::FAILURE;
+    }
+    ExitCode::SUCCESS
+}
+
+async fn serve(opt: Options) -> std::result::Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    setup::install_baguette().await?;
+    let config = opt.config_dir.clone().unwrap_or_else(|| std::env::home_dir().unwrap_or_default().join(".config/ios-remote-simulator"));
+    let me = setup::identity(&config, opt.reset_token)?;
+    let (port, inner) = (opt.port, opt.port + 1);
+    // Giữ cả hai cổng trước khi làm gì khác. Cổng thứ hai chỉ dành cho tunnel trên chính máy này.
+    let bind = |ip: [u8; 4], port| TcpListener::bind(SocketAddr::from((ip, port))).and_then(|l| l.set_nonblocking(true).map(|_| l));
+    let (Ok(outer), Ok(local)) = (bind([0; 4], port), bind([127, 0, 0, 1], inner)) else {
+        return Err(t("The port is in use. If an older server is still running, stop it first.", "Cổng đang bận. Nếu server cũ còn chạy thì tắt nó trước.").into());
+    };
+
+    let mailbox = opt.mailbox.trim_end_matches('/').to_owned();
+    // Địa chỉ riêng thì cố định, không cần hộp thư.
+    let mailbox = Some(mailbox).filter(|m| m.starts_with("https://") && !opt.no_tunnel && opt.public_origin.is_none());
+    let app = Arc::new(App {
+        name: run("scutil").args(["--get", "LocalHostName"]).text().await.map_err(|e| e.message)?.trim().to_owned(),
+        public: Mutex::new(opt.public_origin.clone()),
+        mailbox,
+        token_hash: Sha256::digest(&me.token).into(),
+        devices: Mutex::default(),
+        opt,
+    });
+    let handle = Handle::new();
+    let tls = RustlsConfig::from_config(Arc::new(me.tls.clone()));
+    tokio::spawn(axum_server::from_tcp_rustls(outer, tls)?.handle(handle.clone()).serve(routes(app.clone()).into_make_service()));
+    tokio::spawn(axum_server::from_tcp(local)?.handle(handle.clone()).serve(routes(app.clone()).into_make_service()));
+    let _awake = command("caffeinate").args(["-i", "-w", &std::process::id().to_string()]).spawn(); // Mac không ngủ khi server đang chạy
+
+    let (quit, quitting) = watch::channel(false);
+    let mut link_task = None;
+    if !app.opt.no_tunnel && app.opt.public_origin.is_none() {
+        say!("Opening the remote connection, about 15 seconds...", "Đang mở kết nối từ xa, khoảng 15 giây...");
+        let first = Arc::new(Notify::new());
+        link_task = Some(tokio::spawn(setup::tunnel(app.clone(), inner, first.clone(), quitting)));
+        let _ = timeout(Duration::from_secs(30), first.notified()).await;
+        if let Some(m) = app.mailbox.clone() {
+            tokio::spawn(setup::announce(app.clone(), m, me.token.clone()));
+        }
+    }
+    for udid in &app.opt.device {
+        let booted = match app.device(udid) { Ok(m) => api::boot(&m).await, Err(e) => Err(e) };
+        if let Err(e) = booted {
+            say!("Could not boot {udid}: {e}", "Không bật được {udid}: {e}");
+        }
+    }
+
+    let lan = setup::lan(&app.name, port).await;
+    let link = setup::pairing_link(&app, &me, &lan);
+    setup::write_private(&config.join("pairing-link"), &link)?;
+    setup::print_qr(&link)?;
+    let (lan, remote, reports) = (lan.join("  "), app.public.lock().unwrap().clone().unwrap_or("–".into()), app.opt.reports_dir.display());
+    say!(
+        "\nOpen Remote Simulator on your iPhone and scan the code above.\n  Wi-Fi:   {lan}\n  Remote:  {remote}\n  Bugs:    {reports}\nThis code gives full control of the simulators, so do not share it. Press Ctrl+C to stop.",
+        "\nMở app Remote Simulator trên iPhone và quét mã trên.\n  Wi-Fi:     {lan}\n  Từ xa:     {remote}\n  Báo bug:   {reports}\nMã này cho toàn quyền điều khiển máy ảo, đừng chia sẻ. Ctrl+C để dừng."
+    );
+
+    // Chỉ trỏ tới tệp token, không in token ra màn hình.
+    let (token, setup) = (mcp::shell_word(&std::path::absolute(config.join("token"))?.to_string_lossy()), mcp::shell_word(&mcp::launcher()));
+    let connect = format!("claude mcp add --transport http ios-bugs http://127.0.0.1:{inner}/mcp --header \"Authorization: Bearer $(cat {token})\"");
+    say!(
+        "\nLet an agent read the bugs (MCP), one of:\n  {setup} mcp --install      (works even when this server is off)\n  {connect}",
+        "\nCho agent đọc bug (MCP), chọn một:\n  {setup} mcp --install      (dùng được cả khi server tắt)\n  {connect}"
+    );
+
+    let (mut int, mut term, mut hup) = (signal(SignalKind::interrupt())?, signal(SignalKind::terminate())?, signal(SignalKind::hangup())?);
+    tokio::select! { _ = int.recv() => {}, _ = term.recv() => {}, _ = hup.recv() => {} }
+
+    let _ = quit.send(true);
+    handle.graceful_shutdown(Some(Duration::from_secs(1)));
+    let all: Vec<_> = app.devices.lock().unwrap().values().cloned().collect();
+    for d in all {
+        d.close().await;
+    }
+    if let Some(task) = link_task {
+        let _ = timeout(Duration::from_secs(4), task).await;
+    }
+    tokio::time::sleep(Duration::from_millis(300)).await; // chờ các tiến trình con nhận tín hiệu dừng
+    Ok(())
+}

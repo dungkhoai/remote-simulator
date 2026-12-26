@@ -90,12 +90,6 @@ struct SimCanvas: UIViewRepresentable {
     }
 }
 
-struct Shared: Identifiable { let id = UUID(); let items: [Any] }
-struct ShareSheet: UIViewControllerRepresentable {
-    let items: [Any]
-    func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: items, applicationActivities: nil) }
-    func updateUIViewController(_ v: UIActivityViewController, context: Context) {}
-}
 struct BugDraft: Identifiable { let id = UUID(); let image: UIImage }
 
 struct SimulatorScreen: View {
@@ -104,22 +98,28 @@ struct SimulatorScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
 
+    enum Route: Identifiable {
+        case typing, logs, apps, bug(UIImage), share([Any])
+        var id: String {
+            switch self { case .typing: "typing"; case .logs: "logs"; case .apps: "apps"; case .bug: "bug"; case .share: "share" }
+        }
+    }
     @State private var panel = false
+    @State private var afterPanel: (() -> Void)? // việc làm sau khi bảng công cụ đóng hẳn
+    @State private var route: Route?
     @State private var measure: MeasureMode?
     @State private var showStats = false
     @State private var stats: Stats?
     @State private var recordingSince: Date?
     @State private var busy = false
-    @State private var typing = false
-    @State private var showLogs = false
-    @State private var showApps = false
-    @State private var draft: BugDraft?
     @State private var marking: BugDraft?
-    @State private var shared: Shared?
     @State private var message: String?
     @State private var hideWarning = false
     @State private var confirmRepair = false
-    @State private var buttonAt: CGPoint?
+    // Nút công cụ bám mép trái hoặc phải; lưu theo tỉ lệ để xoay máy không bị rơi ra ngoài.
+    @AppStorage("toolsOnLeft") private var onLeft = false
+    @AppStorage("toolsHeight") private var height = 0.62
+    @State private var dragging: CGPoint?
 
     init(host: Host, sim s: Simulator) {
         self.host = host
@@ -129,41 +129,35 @@ struct SimulatorScreen: View {
 
     var body: some View {
         GeometryReader { geo in
-            let size = fit(sim.displaySize, in: geo.size)
+            let size = fit(sim.displaySize, in: geo.size), landscape = geo.size.width > geo.size.height
             ZStack {
                 Color.black.ignoresSafeArea()
                 SimCanvas(sim: sim)
                     .frame(width: size.width, height: size.height)
-                    .overlay { if marking == nil, let measure { MeasureOverlay(sim: sim, mode: measure) } }
+                    .overlay { if marking == nil, let measure { MeasureOverlay(sim: sim, mode: measure).id(measure) } }
                     .overlay {
                         if let m = marking {
                             MarkOverlay(host: host, udid: device.id, image: m.image,
-                                        points: CGSize(width: sim.displaySize.width / sim.scale, height: sim.displaySize.height / sim.scale)) { marking = nil }.id(m.id)
+                                        points: CGSize(width: sim.displaySize.width / sim.scale, height: sim.displaySize.height / sim.scale), unitName: sim.unitName) { marking = nil }.id(m.id)
                         }
                     }
                     .position(x: geo.size.width / 2, y: geo.size.height / 2)
                 if sim.status != .live {
-                    Label(sim.status == .connecting ? "Đang mở simulator…" : "Mất kết nối, đang nối lại…", systemImage: "antenna.radiowaves.left.and.right")
-                        .padding(12).background(.regularMaterial, in: Capsule())
+                    HStack(spacing: 10) {
+                        ProgressView()
+                        Text(sim.status == .connecting ? "Đang mở máy ảo…" : "Mất kết nối, đang nối lại…")
+                    }.padding(.horizontal, 18).padding(.vertical, 12).floatingSurface(Capsule())
                 }
                 VStack(spacing: 8) {
-                    if sim.inputBlocked != nil, !hideWarning {
-                        HStack(spacing: 4) {
-                            Button { confirmRepair = true } label: {
-                                Text("Nút hoặc cảm ứng có thể không ăn. **Sửa**").font(.subheadline).padding(.leading, 16).frame(minHeight: 44)
-                            }
-                            Button { hideWarning = true } label: { Image(systemName: "xmark").font(.footnote.bold()).frame(width: 40, height: 44) }.accessibilityLabel("Ẩn")
-                        }.buttonStyle(.plain).foregroundStyle(.white).background(Color(red: 0.72, green: 0.33, blue: 0), in: Capsule())
-                    }
+                    if sim.inputBlocked != nil, !hideWarning { warning }
+                    if recordingSince != nil { recordingPill }
                     if showStats { hud }
-                    if let t = recordingSince {
-                        Label { Text(t, style: .timer).monospacedDigit() } icon: { Image(systemName: "record.circle") }
-                            .foregroundStyle(.white).padding(.horizontal, 12).padding(.vertical, 6).background(.red, in: Capsule())
-                    }
                     Spacer()
-                }.padding(.top, 64)
-                if marking == nil { floating(geo.size) }
+                    if measure != nil, marking == nil { measureBar }
+                }.padding(.top, landscape ? 12 : 64).padding(.bottom, 28).padding(.horizontal, 12)
+                if marking == nil { toolsButton(geo.size) }
             }
+            .coordinateSpace(name: "screen")
         }
         .ignoresSafeArea() // tràn toàn màn hình như cầm máy thật
         .statusBarHidden()
@@ -178,84 +172,160 @@ struct SimulatorScreen: View {
                 try? await Task.sleep(for: .seconds(1.5))
             }
         }
-        .sheet(isPresented: $panel) { tools.presentationDetents([.medium, .large]) }
-        .sheet(isPresented: $typing) { TypeSheet(sim: sim).presentationDetents([.height(230)]) }
-        .sheet(isPresented: $showLogs) { LogView(host: host, udid: device.id) }
-        .sheet(isPresented: $showApps) { AppsView(host: host, udid: device.id) }
-        .sheet(item: $draft) { BugView(host: host, udid: device.id, image: $0.image) }
-        .sheet(item: $shared) { ShareSheet(items: $0.items) }
-        .alert("Không thực hiện được", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {} message: { Text(message ?? "") }
-        .confirmationDialog("Sửa cảm ứng?", isPresented: $confirmRepair, titleVisibility: .visible) {
-            Button("Sửa và đóng các app", role: .destructive) { run { try await host.repairInput(device.id); sim.inputBlocked = nil } }
-        } message: { Text("Thường do Device Hub của Xcode đang mở. SpringBoard của simulator sẽ khởi động lại và mọi app đang mở trong đó sẽ bị đóng.") }
+        .sheet(isPresented: $panel, onDismiss: { afterPanel?(); afterPanel = nil }) {
+            tools.presentationDetents([.medium, .large]).presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                .presentationBackground(Color(.systemGroupedBackground)) // nền kính khó đọc khi app phía sau nhiều màu
+        }
+        .sheet(item: $route) { r in
+            switch r {
+            case .typing: TypeSheet(sim: sim)
+            case .logs: LogView(host: host, udid: device.id)
+            case .apps: AppsView(host: host, udid: device.id)
+            case .bug(let image): BugView(host: host, udid: device.id, image: image)
+            case .share(let items): ShareSheet(items: items).presentationDetents([.medium, .large]).ignoresSafeArea()
+            }
+        }
+        .errorAlert("Không thực hiện được", $message)
+        .alert("Sửa cảm ứng?", isPresented: $confirmRepair) {
+            Button("Huỷ", role: .cancel) {}
+            Button("Sửa", role: .destructive) { run { try await host.repairInput(device.id); sim.inputBlocked = nil } }
+        } message: { Text("Lỗi này thường do Device Hub của Xcode đang mở. Mọi app đang chạy trong máy ảo sẽ bị đóng.") }
     }
 
     private func fit(_ s: CGSize, in box: CGSize) -> CGSize {
         let k = min(box.width / s.width, box.height / s.height)
         return CGSize(width: s.width * k, height: s.height * k)
     }
-    private var hud: some View {
-        Text("\(sim.fps) khung/s  ·  CPU \(stats.map { String(format: "%.0f%%", $0.cpu) } ?? "–")  ·  RAM \(stats.map { "\($0.memoryMB) MB" } ?? "–")")
-            .font(.caption.monospacedDigit()).padding(.horizontal, 12).padding(.vertical, 6).background(.regularMaterial, in: Capsule())
-            .allowsHitTesting(false)
-    }
-    private func floating(_ box: CGSize) -> some View {
-        Button { panel = true } label: {
-            Group { if busy { ProgressView() } else { Image(systemName: "wrench.and.screwdriver").font(.title3) } }
-                .frame(width: 52, height: 52).background(.regularMaterial, in: Circle())
+
+    // MARK: Phần nổi trên hình
+
+    private var warning: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            Text("Nút hoặc cảm ứng có thể không ăn").font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
+            Button("Sửa") { confirmRepair = true }.font(.subheadline.bold())
+            Button("Ẩn", systemImage: "xmark") { hideWarning = true }.labelStyle(.iconOnly).foregroundStyle(.secondary)
         }
-        .accessibilityLabel("Công cụ")
-        .position(buttonAt ?? CGPoint(x: box.width - 36, y: box.height * 0.62))
-        .highPriorityGesture(DragGesture(minimumDistance: 8, coordinateSpace: .named("screen")).onChanged { g in
-            buttonAt = CGPoint(x: min(max(g.location.x, 28), box.width - 28), y: min(max(g.location.y, 28), box.height - 28))
-        })
-        .coordinateSpace(name: "screen")
+        .padding(.horizontal, 16).frame(minHeight: 48).frame(maxWidth: 440).floatingSurface(RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
+    private var recordingPill: some View {
+        Button(action: record) {
+            HStack(spacing: 8) {
+                Image(systemName: "stop.fill").font(.caption)
+                if let t = recordingSince { Text(t, style: .timer).monospacedDigit() }
+            }
+            .font(.subheadline.weight(.semibold)).foregroundStyle(.white).padding(.horizontal, 16).frame(minHeight: 36).background(.red, in: Capsule())
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityLabel("Dừng quay")
+    }
+    private var hud: some View {
+        HStack(spacing: 14) {
+            metric("FPS", "\(sim.fps)")
+            metric("CPU", stats.map { String(format: "%.0f%%", $0.cpu) } ?? "–")
+            metric("RAM", stats.map { "\($0.memoryMB) MB" } ?? "–")
+        }
+        .padding(.horizontal, 16).padding(.vertical, 8).floatingSurface(Capsule()).allowsHitTesting(false)
+    }
+    private func metric(_ name: String, _ value: String) -> some View {
+        HStack(spacing: 4) {
+            Text(verbatim: name).foregroundStyle(.secondary)
+            Text(verbatim: value).fontWeight(.semibold)
+        }.font(.caption.monospacedDigit())
+    }
+    private var measureBar: some View {
+        HStack(spacing: 8) {
+            Picker("Công cụ đo", selection: Binding { measure ?? .ruler } set: { measure = $0 }) {
+                Text("Thước").tag(MeasureMode.ruler)
+                Text("Màu").tag(MeasureMode.color)
+                Text("Lưới").tag(MeasureMode.grid)
+            }.pickerStyle(.segmented).frame(maxWidth: 240)
+            Button("Tắt công cụ đo", systemImage: "xmark") { measure = nil }.labelStyle(.iconOnly).font(.body.weight(.semibold)).frame(width: 44, height: 44).contentShape(Circle())
+        }
+        .buttonStyle(.plain).padding(.leading, 12).padding(.trailing, 4).padding(.vertical, 4).floatingSurface(Capsule())
+    }
+    private func toolsButton(_ box: CGSize) -> some View {
+        let rest = CGPoint(x: onLeft ? 38 : box.width - 38, y: min(max(height * box.height, 90), box.height - 90))
+        return Button { panel = true } label: {
+            Group { if busy { ProgressView() } else { Image(systemName: "wrench.and.screwdriver").font(.title3) } }
+                .frame(width: 52, height: 52).contentShape(Circle()).floatingSurface(Circle(), interactive: true)
+        }
+        .buttonStyle(.plain).accessibilityLabel("Công cụ")
+        .position(dragging ?? rest)
+        .highPriorityGesture(DragGesture(minimumDistance: 8, coordinateSpace: .named("screen"))
+            .onChanged { dragging = $0.location }
+            .onEnded { g in
+                withAnimation(.spring(duration: 0.35)) {
+                    onLeft = g.location.x < box.width / 2
+                    height = g.location.y / box.height
+                    dragging = nil
+                }
+            })
+    }
+
+    // MARK: Bảng công cụ
 
     private var tools: some View {
         NavigationStack {
-            ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: 12)], spacing: 16) {
-                    tool("Màn hình chính", "house") { sim.button("home") }
-                    tool("Đa nhiệm", "square.on.square") { sim.button("app_switcher") }
-                    tool("Khoá", "lock") { sim.button("lock") }
-                    tool("Xoay", "rotate.right") { sim.rotate() }
-                    tool("Bàn phím", "keyboard") { typing = true }
-                    tool("Mở app", "square.grid.2x2") { showApps = true }
-                    tool("Chụp ảnh", "camera") { run { shared = Shared(items: [try await capture()]) } }
-                    tool(recordingSince == nil ? "Quay" : "Dừng quay", recordingSince == nil ? "record.circle" : "stop.circle", on: recordingSince != nil, color: .red) { record() }
-                    tool("Log", "text.alignleft") { showLogs = true }
-                    tool("Khoanh bug", "viewfinder") { run { marking = BugDraft(image: try await capture()) } }
-                    tool("Báo bug", "ladybug") { run { draft = BugDraft(image: try await capture()) } }
-                    tool("Thước đo", "ruler", on: measure == .ruler) { toggle(.ruler) }
-                    tool("Mã màu", "eyedropper", on: measure == .color) { toggle(.color) }
-                    tool("Lưới 8 pt", "grid", on: measure == .grid) { toggle(.grid) }
-                    tool("CPU / RAM", "speedometer", on: showStats) { showStats.toggle() }
-                    tool("Sửa cảm ứng", "hand.tap") { confirmRepair = true }
-                }.padding()
+            List {
+                Section {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 14) {
+                        // Nút của máy: bảng vẫn mở để bấm tiếp.
+                        if device.isAndroid { tile("Quay lại", "chevron.backward") { sim.button("back") } }
+                        tile("Home", "house") { sim.button("home") }
+                        tile("Đa nhiệm", "square.on.square") { sim.button("app_switcher") }
+                        if !device.isAndroid { tile("Khoá", "lock") { sim.button("lock") } }
+                        tile("Xoay", "rotate.right") { sim.rotate() }
+                        tile("Bàn phím", "keyboard") { close { route = .typing } }
+                        tile("Chụp", "camera") { close { run { route = .share([try await capture()]) } } }
+                        tile(recordingSince == nil ? "Quay" : "Dừng", recordingSince == nil ? "record.circle" : "stop.fill", on: recordingSince != nil) { close(then: record) }
+                        tile("Khoanh lỗi", "viewfinder") { close { run { marking = BugDraft(image: try await capture()) } } }
+                    }
+                }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                Section {
+                    row("Mở app hoặc liên kết", "square.grid.2x2") { route = .apps }
+                    row("Xem log", "text.alignleft") { route = .logs }
+                    row("Báo bug", "ladybug") { run { route = .bug(try await capture()) } }
+                }
+                Section("Đo") {
+                    row("Thước đo", "ruler") { measure = .ruler }
+                    row("Mã màu", "eyedropper") { measure = .color }
+                    row(device.isAndroid ? "Lưới 8 dp" : "Lưới 8 pt", "grid") { measure = .grid }
+                    Toggle(isOn: $showStats) { RowLabel("Khung hình, CPU và RAM", "speedometer") }
+                }
+                if device.isAndroid {
+                    Section { Button { sim.button("lock") } label: { RowLabel("Khoá hoặc mở màn hình", "lock") } }
+                } else {
+                    Section {
+                        row("Sửa cảm ứng", "hand.tap") { confirmRepair = true }
+                    } footer: { Text("Dùng khi chạm hoặc bấm nút mà máy ảo không phản hồi.") }
+                }
             }
+            .contentMargins(.top, 8, for: .scrollContent)
             .navigationTitle(device.name).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button("Thoát") { panel = false; dismiss() } }
-                ToolbarItem(placement: .topBarTrailing) { Button("Xong") { panel = false } }
+                ToolbarItem(placement: .topBarLeading) { Button("Thoát") { close { dismiss() } } }
+                ToolbarItem(placement: .topBarTrailing) { CloseButton() }
             }
         }
     }
-    private func tool(_ title: String, _ icon: String, on: Bool = false, color: Color = .accentColor, _ f: @escaping () -> Void) -> some View {
-        Button {
-            panel = false
-            // Đợi bảng đóng xong mới mở được bảng khác.
-            Task { try? await Task.sleep(for: .milliseconds(450)); f() }
-        } label: {
-            VStack(spacing: 6) {
-                Image(systemName: icon).font(.title2).frame(width: 56, height: 56)
-                    .background(on ? AnyShapeStyle(color) : AnyShapeStyle(.quaternary), in: RoundedRectangle(cornerRadius: 14))
-                    .foregroundStyle(on ? Color.white : Color.primary)
-                Text(title).font(.caption).lineLimit(2).multilineTextAlignment(.center)
-            }.frame(maxWidth: .infinity, alignment: .top).contentShape(Rectangle())
-        }.buttonStyle(.plain)
+    private func close(then f: @escaping () -> Void) {
+        afterPanel = f
+        panel = false
     }
-    private func toggle(_ m: MeasureMode) { measure = measure == m ? nil : m }
+    private func row(_ title: LocalizedStringKey, _ icon: String, _ f: @escaping () -> Void) -> some View {
+        Button { close(then: f) } label: { RowLabel(title, icon) }
+    }
+    private func tile(_ title: LocalizedStringKey, _ icon: String, on: Bool = false, _ f: @escaping () -> Void) -> some View {
+        Button(action: f) {
+            VStack(spacing: 6) {
+                Image(systemName: icon).font(.title3).frame(maxWidth: .infinity, minHeight: 52)
+                    .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.tint))
+                    .background(on ? AnyShapeStyle(.red) : AnyShapeStyle(Color(.secondarySystemGroupedBackground)), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                Text(title).font(.caption).foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.8)
+            }.contentShape(Rectangle())
+        }.buttonStyle(.borderless)
+    }
+
     private func capture() async throws -> UIImage {
         guard let img = UIImage(data: try await host.screenshot(device.id)) else { throw APIError(message: "Ảnh chụp bị hỏng") }
         return img.turned(sim.rotation)
@@ -267,7 +337,7 @@ struct SimulatorScreen: View {
                 recordingSince = .now
             } else {
                 recordingSince = nil
-                shared = Shared(items: [try await host.stopRecording(device.id)])
+                route = .share([try await host.stopRecording(device.id)])
             }
         }
     }

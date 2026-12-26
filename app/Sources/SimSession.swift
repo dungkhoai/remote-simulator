@@ -14,6 +14,7 @@ final class SimSession: ObservableObject {
     @Published var pixelSize = CGSize(width: 1206, height: 2622)
     @Published var orientation = "portrait"
     @Published var fps = 0
+    @Published private var density: CGFloat? // server chỉ gửi cho Android
     @Published var inputBlocked: String?
 
     private var video: URLSessionWebSocketTask?
@@ -160,7 +161,7 @@ final class SimSession: ObservableObject {
 
     // MARK: Điều khiển
 
-    private struct Config: Decodable { let width: Double, height: Double, orientation: String }
+    private struct Config: Decodable { let width: Double, height: Double, orientation: String, scale: Double? }
     private struct Ack: Decodable { let ok: Bool, error: String? }
 
     private func runControl() async {
@@ -178,6 +179,7 @@ final class SimSession: ObservableObject {
                     if tag == 0x82, let c = try? JSONDecoder().decode(Config.self, from: body), c.width > 0, c.height > 0 {
                         pixelSize = CGSize(width: c.width, height: c.height)
                         orientation = c.orientation
+                        density = c.scale.map { CGFloat($0) }
                     } else if tag == 0x84, let a = try? JSONDecoder().decode(Ack.self, from: body) {
                         if a.ok { inputBlocked = nil } else if let e = a.error { inputBlocked = e }
                     }
@@ -232,7 +234,8 @@ final class SimSession: ObservableObject {
     var displaySize: CGSize {
         abs(rotation) == 90 ? CGSize(width: pixelSize.height, height: pixelSize.width) : pixelSize
     }
-    /// Số pixel trên một point của simulator.
-    var scale: CGFloat { min(pixelSize.width, pixelSize.height) > 1000 && !isPad ? 3 : 2 }
+    var unitName: String { density == nil ? "pt" : "dp" }
+    /// Số pixel trên một point (iOS) hoặc dp (Android) của máy ảo.
+    var scale: CGFloat { density ?? (min(pixelSize.width, pixelSize.height) > 1000 && !isPad ? 3 : 2) }
     private var isPad: Bool { max(pixelSize.width, pixelSize.height) / min(pixelSize.width, pixelSize.height) < 1.6 }
 }

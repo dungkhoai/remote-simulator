@@ -1,0 +1,233 @@
+//! Khởi động: Baguette, token, chứng chỉ, tunnel, hộp thư địa chỉ, mã QR.
+use std::{
+    fs,
+    io::Write,
+    os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt},
+    path::{Path, PathBuf},
+    process::Stdio,
+    sync::{Arc, OnceLock},
+    time::{Duration, Instant, SystemTime},
+};
+
+use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+use hmac::{Hmac, Mac};
+use regex::Regex;
+use rustls::pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject};
+use serde_json::json;
+use sha2::{Digest, Sha256};
+use tokio::{
+    io::{AsyncBufReadExt, BufReader},
+    process::Command,
+    sync::{Notify, watch},
+    time::sleep,
+};
+
+use crate::{
+    App,
+    proc::{command, run, stop},
+    say,
+};
+
+type Any<T> = Result<T, Box<dyn std::error::Error + Send + Sync>>;
+
+const VERSION: &str = "0.6.2";
+const SHA256: &str = "50739580c162bfd69b58ca3d6b6075aaf2a8df1f355241b87ce9eafd1b730329";
+
+pub fn data() -> PathBuf {
+    std::env::home_dir().unwrap_or_default().join("Library/Application Support/ios-remote-simulator")
+}
+pub fn baguette() -> &'static Path {
+    static P: OnceLock<PathBuf> = OnceLock::new();
+    P.get_or_init(|| data().join(format!("baguette-v{VERSION}-macOS-arm64/Baguette")))
+}
+pub fn hex(b: impl AsRef<[u8]>) -> String {
+    b.as_ref().iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Tải đúng bản đã ghim và kiểm tra mã băm trước khi giải nén.
+pub async fn install_baguette() -> Any<()> {
+    if baguette().exists() {
+        return Ok(());
+    }
+    say!("Downloading Baguette {VERSION} (46 MB, first run only)...", "Tải Baguette {VERSION} (46 MB, chỉ lần đầu)...");
+    fs::create_dir_all(data())?;
+    let tmp = tempfile::tempdir_in(data())?;
+    let archive = tmp.path().join("b.tgz");
+    let url = format!("https://github.com/tddworks/baguette/releases/download/v{VERSION}/baguette_v{VERSION}_macOS_arm64.tar.gz");
+    if !Command::new("curl").args(["-fL", "--progress-bar", "--retry", "3", "-o"]).arg(&archive).arg(url).status().await?.success() {
+        return Err(crate::t("Could not download Baguette. Check your connection and try again.", "Không tải được Baguette, kiểm tra mạng rồi chạy lại.").into());
+    }
+    if hex(Sha256::digest(fs::read(&archive)?)) != SHA256 {
+        return Err(crate::t("The Baguette download does not match its pinned hash. Stopping.", "Tệp Baguette tải về không khớp mã băm, dừng lại.").into());
+    }
+    run("tar").arg("-xzf").arg(&archive).arg("-C").arg(tmp.path()).output().await.map_err(|e| e.message)?;
+    let folder = baguette().parent().unwrap();
+    fs::rename(tmp.path().join(folder.file_name().unwrap()), folder)?;
+    Ok(())
+}
+
+pub fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
+    let mut f = fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(path)?;
+    f.set_permissions(fs::Permissions::from_mode(0o600))?;
+    f.write_all(text.as_bytes())
+}
+
+#[allow(deprecated)] // iPhone không cần thuật toán hậu lượng tử ở đây, còn thư viện thay thế phải biên dịch thêm mã C
+fn provider() -> Arc<rustls::crypto::CryptoProvider> {
+    Arc::new(rustls::crypto::ring::default_provider())
+}
+pub struct Identity {
+    pub token: String,
+    pub fingerprint: String,
+    pub tls: rustls::ServerConfig,
+}
+pub fn identity(dir: &Path, reset: bool) -> Any<Identity> {
+    fs::DirBuilder::new().recursive(true).mode(0o700).create(dir)?;
+    let (token, cert, key) = (dir.join("token"), dir.join("cert.pem"), dir.join("key.pem"));
+    if reset || !token.exists() {
+        let mut b = [0; 32];
+        getrandom::fill(&mut b).map_err(|e| e.to_string())?;
+        write_private(&token, &URL_SAFE_NO_PAD.encode(b))?;
+    }
+    if !cert.exists() || !key.exists() {
+        let pair = rcgen::KeyPair::generate()?;
+        let mut params = rcgen::CertificateParams::new(vec!["remote-simulator.local".into()])?;
+        params.distinguished_name.push(rcgen::DnType::CommonName, "Remote Simulator");
+        write_private(&key, &pair.serialize_pem())?;
+        fs::write(&cert, params.self_signed(&pair)?.pem())?;
+    }
+    fs::set_permissions(&key, fs::Permissions::from_mode(0o600))?;
+    let der = CertificateDer::from_pem_file(&cert)?;
+    let fingerprint = hex(Sha256::digest(&der));
+    let mut tls = rustls::ServerConfig::builder_with_provider(provider()).with_safe_default_protocol_versions()?.with_no_client_auth().with_single_cert(vec![der], PrivateKeyDer::from_pem_file(&key)?)?;
+    tls.alpn_protocols = vec![b"http/1.1".to_vec()]; // WebSocket của app đi qua HTTP/1.1
+    Ok(Identity { token: fs::read_to_string(&token)?.trim().to_owned(), fingerprint, tls })
+}
+
+// ── Địa chỉ từ xa ───────────────────────────────────────────────────
+fn sign(token: &str, s: &str) -> String {
+    let mut m = Hmac::<Sha256>::new_from_slice(token.as_bytes()).unwrap();
+    m.update(s.as_bytes());
+    hex(m.finalize().into_bytes())
+}
+/// Hộp thư là một topic ntfy có tên suy ra từ token nên người ngoài không đoán được.
+/// Thư có chữ ký: app sẽ gửi token tới địa chỉ trong thư, nên phải chắc thư do đúng máy Mac này viết.
+fn letter(token: &str, url: &str, now: u64) -> (String, String) {
+    let body = URL_SAFE_NO_PAD.encode(json!({"u": url, "t": now}).to_string());
+    let signature = sign(token, &format!("address.{body}"));
+    (format!("rs-{}", &sign(token, "topic")[..40]), format!("{body}.{signature}"))
+}
+
+pub async fn announce(app: Arc<App>, base: String, token: String) {
+    let (mut sent, mut warned) = (None::<(String, Instant)>, false);
+    loop {
+        let url = app.public.lock().unwrap().clone();
+        // ntfy giữ thư 12 giờ nên gửi lại mỗi 6 giờ, kể cả khi địa chỉ không đổi.
+        let fresh = |u: &String| sent.as_ref().is_some_and(|(s, at)| s == u && at.elapsed() < Duration::from_secs(6 * 3600));
+        if let Some(url) = url.filter(|u| !fresh(u)) {
+            let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs();
+            let (topic, letter) = letter(&token, &url, now);
+            let post = run("curl").args(["-fsS", "-m", "15", "-H", "Firebase: no", "--data-binary", "@-", &format!("{base}/{topic}")]);
+            match post.input(letter.into_bytes()).limit(20).output().await {
+                Ok(_) => (sent, warned) = (Some((url, Instant::now())), false),
+                Err(e) => {
+                    if !warned {
+                        say!("Could not post the new address to the mailbox, will retry: {e}", "Chưa gửi được địa chỉ mới lên hộp thư, sẽ thử lại: {e}");
+                    }
+                    warned = true;
+                    sleep(Duration::from_secs(25)).await;
+                }
+            }
+        }
+        sleep(Duration::from_secs(5)).await;
+    }
+}
+
+/// Cloudflare báo địa chỉ sớm hơn DNS vài giây. Điện thoại hỏi quá sớm thì câu trả lời "không có" bị nhớ lại một lúc,
+/// nên chờ tới khi có bản ghi. Hỏi thẳng 1.1.1.1 để không làm bẩn bộ nhớ DNS của mạng này.
+async fn wait_for_dns(url: &str) {
+    let host = url.trim_start_matches("https://");
+    for _ in 0..8 {
+        let found = run("dig").args(["+short", "+time=2", "+tries=1", "@1.1.1.1", host]).lenient().limit(4).text().await;
+        if found.is_ok_and(|ip| ip.lines().any(|l| l.parse::<std::net::Ipv4Addr>().is_ok())) {
+            return sleep(Duration::from_secs(5)).await; // DNS của các nhà mạng thấy bản ghi chậm hơn một chút
+        }
+        sleep(Duration::from_secs(2)).await;
+    }
+}
+
+pub async fn tunnel(app: Arc<App>, port: u16, first: Arc<Notify>, mut quit: watch::Receiver<bool>) {
+    let address = Regex::new(r"https://[a-z0-9-]+\.trycloudflare\.com").unwrap();
+    loop {
+        let Ok(mut child) = command("cloudflared").args(["tunnel", "--no-autoupdate", "--url", &format!("http://127.0.0.1:{port}")]).stderr(Stdio::piped()).spawn() else {
+            say!("cloudflared is not installed, so only Wi-Fi will work. To install it: brew install cloudflared", "Chưa có cloudflared nên chỉ dùng được Wi-Fi. Cài bằng: brew install cloudflared");
+            return first.notify_one();
+        };
+        let mut lines = BufReader::new(child.stderr.take().unwrap()).lines();
+        let read = async {
+            while let Ok(Some(line)) = lines.next_line().await {
+                if let Some(m) = address.find_iter(&line).find(|m| !m.as_str().starts_with("https://api.")) {
+                    wait_for_dns(m.as_str()).await;
+                    *app.public.lock().unwrap() = Some(m.as_str().to_owned());
+                    first.notify_one();
+                }
+            }
+        };
+        let done = tokio::select! { _ = read => false, _ = quit.changed() => true };
+        *app.public.lock().unwrap() = None;
+        stop(&mut child, libc::SIGTERM, 3).await;
+        if done {
+            return;
+        }
+        say!("The tunnel closed, retrying in 5 seconds...", "Tunnel bị ngắt, thử lại sau 5 giây...");
+        sleep(Duration::from_secs(5)).await;
+    }
+}
+
+// ── Mã QR ───────────────────────────────────────────────────────────
+pub async fn lan(name: &str, port: u16) -> Vec<String> {
+    let out = run("ifconfig").text().await.unwrap_or_default();
+    let ip = Regex::new(r"inet (\d+\.\d+\.\d+\.\d+)").unwrap();
+    let ips = ip.captures_iter(&out).map(|c| c[1].to_owned()).filter(|i| !i.starts_with("127.") && !i.starts_with("169.254.")).take(2);
+    std::iter::once(format!("{name}.local")).chain(ips).map(|h| format!("https://{h}:{port}")).collect()
+}
+pub fn pairing_link(app: &App, me: &Identity, lan: &[String]) -> String {
+    let d = json!({"n": app.name, "t": me.token, "f": me.fingerprint, "l": lan, "p": *app.public.lock().unwrap(), "m": app.mailbox});
+    format!("remotesim://pair?d={}", URL_SAFE_NO_PAD.encode(d.to_string()))
+}
+/// Vẽ bằng chữ đen trên nền trắng cố định, để quét được dù Terminal nền sáng hay tối.
+pub fn print_qr(link: &str) -> Any<()> {
+    let code = qrcode::QrCode::with_error_correction_level(link, qrcode::EcLevel::L)?;
+    let art = code.render::<qrcode::render::unicode::Dense1x2>().dark_color(qrcode::render::unicode::Dense1x2::Dark).light_color(qrcode::render::unicode::Dense1x2::Light).build();
+    for line in art.lines() {
+        println!("\x1b[38;5;16;48;5;231m{line}\x1b[0m");
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Chữ ký mẫu lấy từ bản server cũ; app kiểm theo đúng cách này nên không được đổi.
+    #[test]
+    fn letter_format() {
+        let (topic, letter) = letter("secret", "https://a.trycloudflare.com", 1798248078);
+        assert_eq!(topic, "rs-3449a20acaa334a8706f89ed6f8597e296f9f1fb");
+        let (body, signature) = letter.split_once('.').unwrap();
+        assert_eq!(signature, sign("secret", &format!("address.{body}")));
+        let old = "eyJ1IjogImh0dHBzOi8vYS50cnljbG91ZGZsYXJlLmNvbSIsICJ0IjogMTc5ODI0ODA3OH0";
+        assert_eq!(sign("secret", &format!("address.{old}")), "ad41eb76e4a0cc73719f2c5ab2c87f911bb1226856e25671432f618788fa37a3");
+    }
+    #[test]
+    fn identity_is_kept_and_private() {
+        let dir = tempfile::tempdir().unwrap();
+        let a = identity(dir.path(), false).unwrap();
+        let b = identity(dir.path(), false).unwrap();
+        assert_eq!((&a.token, &a.fingerprint), (&b.token, &b.fingerprint));
+        assert_ne!(identity(dir.path(), true).unwrap().token, a.token);
+        for f in ["token", "key.pem"] {
+            assert_eq!(fs::metadata(dir.path().join(f)).unwrap().permissions().mode() & 0o777, 0o600);
+        }
+    }
+}

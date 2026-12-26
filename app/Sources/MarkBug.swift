@@ -10,7 +10,8 @@ struct BugRegion: Identifiable {
 /// Khoanh bug: đóng băng màn hình, kéo để vẽ vùng lỗi, ghi chú từng vùng, lưu thành một báo cáo.
 struct MarkOverlay: View {
     let host: Host, udid: String, image: UIImage
-    let points: CGSize // kích thước màn hình simulator tính bằng point
+    let points: CGSize // kích thước màn hình máy ảo tính bằng point hoặc dp
+    let unitName: String
     let onClose: () -> Void
 
     @State private var regions: [BugRegion] = []
@@ -41,7 +42,7 @@ struct MarkOverlay: View {
                         })
                 ForEach(Array(regions.enumerated()), id: \.element.id) { i, r in
                     box(r.rect, g.size, number: i + 1).onTapGesture { editing = r }
-                        .accessibilityLabel("Vùng \(i + 1): \(r.note)")
+                        .accessibilityAddTraits(.isButton).accessibilityLabel(Text("Vùng \(i + 1)") + Text(verbatim: " " + r.note))
                 }
                 if let drawing { box(drawing, g.size, number: nil).allowsHitTesting(false) }
                 if drawing == nil {
@@ -54,18 +55,19 @@ struct MarkOverlay: View {
         .coordinateSpace(name: "mark")
         .sheet(item: $editing) { r in
             NoteSheet(number: (regions.firstIndex { $0.id == r.id } ?? 0) + 1, note: r.note, image: crop(r.rect),
-                      size: "\(Int((r.rect.width * points.width).rounded())) × \(Int((r.rect.height * points.height).rounded())) pt") { text in
+                      size: "\(Int((r.rect.width * points.width).rounded())) × \(Int((r.rect.height * points.height).rounded())) \(unitName)") { text in
                 if let i = regions.firstIndex(where: { $0.id == r.id }) { regions[i].note = text }
             } onDelete: {
                 regions.removeAll { $0.id == r.id }
             }
-            .presentationDetents([.height(224)]).presentationBackground(Color(.systemBackground))
+            .presentationDetents([.height(250)]).presentationBackground(Color(.systemGroupedBackground))
         }
-        .sheet(item: $done, onDismiss: onClose) { SavedSheet(result: $0, image: annotated).presentationDetents([.medium, .large]).presentationBackground(Color(.systemBackground)) }
-        .confirmationDialog("Bỏ các vùng đã khoanh?", isPresented: $confirmDiscard, titleVisibility: .visible) {
+        .sheet(item: $done, onDismiss: onClose) { SavedSheet(result: $0, image: annotated).presentationDetents([.medium, .large]).presentationBackground(Color(.systemGroupedBackground)) }
+        .alert("Bỏ các vùng đã khoanh?", isPresented: $confirmDiscard) {
+            Button("Tiếp tục khoanh", role: .cancel) {}
             Button("Bỏ", role: .destructive, action: onClose)
         }
-        .alert("Chưa lưu được báo cáo", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {} message: { Text(error ?? "") }
+        .errorAlert("Chưa lưu được báo cáo", $error)
     }
 
     private var bar: some View {
@@ -74,7 +76,7 @@ struct MarkOverlay: View {
                 Image(systemName: "xmark").font(.body.weight(.semibold)).frame(width: 44, height: 44).contentShape(Circle())
             }.buttonStyle(.plain).disabled(saving).accessibilityLabel("Huỷ")
             VStack(alignment: .leading, spacing: 0) {
-                Text(regions.isEmpty ? "Kéo để khoanh vùng lỗi" : "\(regions.count) vùng").font(.subheadline.weight(.semibold))
+                Group { if regions.isEmpty { Text("Kéo để khoanh vùng lỗi") } else { Text("\(regions.count) vùng") } }.font(.subheadline.weight(.semibold))
                 if !regions.isEmpty { Text("Chạm vùng để sửa").font(.caption).foregroundStyle(.secondary) }
             }.padding(.trailing, regions.isEmpty ? 16 : 6)
             if !regions.isEmpty {
@@ -84,7 +86,7 @@ struct MarkOverlay: View {
                 }.buttonStyle(.plain).disabled(saving)
             }
         }
-        .padding(5).background(.thickMaterial, in: Capsule()).shadow(color: .black.opacity(0.2), radius: 10, y: 3)
+        .padding(5).floatingSurface(Capsule())
     }
 
     private func box(_ r: CGRect, _ s: CGSize, number: Int?) -> some View {
@@ -158,10 +160,10 @@ struct MarkOverlay: View {
         Task {
             defer { saving = false }
             do {
-                let r = try await host.reportBug(udid, title: first ?? "Bug khoanh vùng", note: "", jpeg: annotated, regions: payload)
+                let r = try await host.reportBug(udid, title: first ?? String(localized: "Bug khoanh vùng"), note: "", jpeg: annotated, regions: payload)
                 // Host bản cũ bỏ qua các vùng mà không báo lỗi; giữ nguyên màn hình để không mất ghi chú.
                 guard r.regions == payload.count else {
-                    throw APIError(message: "Máy Mac đang chạy bản cũ nên không lưu được ghi chú. Chạy lại ./start.sh rồi bấm Lưu lần nữa, các vùng vẫn còn đây.")
+                    throw APIError(message: "Máy Mac đang chạy bản cũ nên không lưu được ghi chú. Cập nhật và chạy lại server rồi bấm Lưu lần nữa, các vùng vẫn còn đây.")
                 }
                 done = r
             }
@@ -179,45 +181,42 @@ private struct NoteSheet: View {
     let onDelete: () -> Void
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focus: Bool
-    private let common = ["Lệch vị trí", "Sai màu", "Sai chữ", "Bị che", "Bấm không ăn", "Thiếu nội dung"]
+    private let common: [LocalizedStringResource] = ["Lệch vị trí", "Sai màu", "Sai chữ", "Bị che", "Bấm không ăn", "Thiếu nội dung"]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 10) {
-                Text("\(number)").font(.subheadline.bold()).foregroundStyle(.white).frame(width: 28, height: 28).background(.red, in: Circle())
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Vùng \(number)").font(.headline)
-                    Text(size).font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Button { onDelete(); dismiss() } label: {
-                    Image(systemName: "trash").foregroundStyle(.red).frame(width: 44, height: 44).background(Color(.secondarySystemBackground), in: Circle())
-                }.accessibilityLabel("Xoá vùng")
-                Button { dismiss() } label: {
-                    Text("Xong").font(.body.weight(.semibold)).foregroundStyle(.white).padding(.horizontal, 18).frame(minHeight: 44).background(Color.accentColor, in: Capsule())
-                }
-            }.buttonStyle(.plain)
-            HStack(alignment: .top, spacing: 10) {
-                if let image {
-                    Image(uiImage: image).resizable().scaledToFit().frame(width: 76, height: 76)
-                        .background(Color(.secondarySystemBackground)).clipShape(RoundedRectangle(cornerRadius: 12)).accessibilityHidden(true)
-                }
-                TextField("Lỗi gì ở vùng này?", text: $note, axis: .vertical).lineLimit(1...3).focused($focus)
-                    .padding(12).frame(maxWidth: .infinity, minHeight: 76, alignment: .topLeading)
-                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
-                    .onTapGesture { focus = true }
-            }
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(common, id: \.self) { c in
-                        Button { note += note.isEmpty ? c : ", " + c.lowercased() } label: {
-                            Text(c).font(.subheadline).padding(.horizontal, 14).frame(minHeight: 36).background(Color(.secondarySystemBackground), in: Capsule())
-                        }.buttonStyle(.plain)
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top, spacing: 10) {
+                    if let image {
+                        Image(uiImage: image).resizable().scaledToFit().frame(width: 76, height: 76)
+                            .background(Color(.secondarySystemGroupedBackground)).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous)).accessibilityHidden(true)
                     }
+                    TextField("Lỗi gì ở vùng này?", text: $note, axis: .vertical).lineLimit(1...3).focused($focus)
+                        .padding(12).frame(maxWidth: .infinity, minHeight: 76, alignment: .topLeading)
+                        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .onTapGesture { focus = true }
                 }.padding(.horizontal)
-            }.scrollIndicators(.hidden).padding(.horizontal, -16)
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        ForEach(common, id: \.key) { c in
+                            Button { let t = String(localized: c); note += note.isEmpty ? t : ", " + t.lowercased() } label: { Text(c) }
+                        }
+                    }.buttonStyle(.bordered).buttonBorderShape(.capsule).padding(.horizontal)
+                }.scrollIndicators(.hidden)
+            }
+            .padding(.top, 4).frame(maxHeight: .infinity, alignment: .top)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { Button("Xoá vùng", systemImage: "trash", role: .destructive) { onDelete(); dismiss() }.tint(.red) }
+                ToolbarItem(placement: .principal) {
+                    VStack(spacing: 0) {
+                        Text("Vùng \(number)").font(.headline)
+                        Text(verbatim: size).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) { Button("Xong") { dismiss() } }
+            }
         }
-        .padding(.horizontal).padding(.top, 18).frame(maxHeight: .infinity, alignment: .top)
         .onAppear { focus = true }
         .onChange(of: note) { onSave(note) } // vuốt đóng bảng cũng không mất ghi chú
     }
@@ -229,22 +228,18 @@ private struct SavedSheet: View {
     @State private var shared: Shared?
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 14) {
-                Label { Text("Đã lưu \(result.regions ?? 0) vùng trên máy Mac").font(.headline) } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
-                if let image, let i = UIImage(data: image) {
-                    Image(uiImage: i).resizable().scaledToFit().frame(maxHeight: 170).clipShape(RoundedRectangle(cornerRadius: 12))
-                }
-                Text(result.id).font(.footnote.monospaced()).foregroundStyle(.secondary).multilineTextAlignment(.center).textSelection(.enabled)
-                HStack(spacing: 10) {
-                    Button { shared = Shared(items: result.shareItems(image: image)) } label: {
-                        Label("Chia sẻ", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity, minHeight: 48).background(Color(.secondarySystemBackground), in: Capsule())
+        NavigationStack {
+            List {
+                Section {
+                    Label { Text("Đã lưu \(result.regions ?? 0) vùng trên máy Mac") } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
+                    if let image, let i = UIImage(data: image) {
+                        Image(uiImage: i).resizable().scaledToFit().frame(maxHeight: 200).clipShape(RoundedRectangle(cornerRadius: 12)).frame(maxWidth: .infinity)
                     }
-                    Button { dismiss() } label: {
-                        Text("Xong").foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 48).background(Color.accentColor, in: Capsule())
-                    }
-                }.font(.body.weight(.semibold)).buttonStyle(.plain)
-            }.padding(.horizontal).padding(.top, 26)
+                } footer: { Text(verbatim: result.path).textSelection(.enabled) }
+                Section { Button("Chia sẻ báo cáo", systemImage: "square.and.arrow.up") { shared = Shared(items: result.shareItems(image: image)) } }
+            }
+            .navigationTitle("Báo cáo bug").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Xong") { dismiss() } } }
         }
         .sheet(item: $shared) { ShareSheet(items: $0.items) }
     }

@@ -3,7 +3,4 @@ bug-reports/
 *.xcodeproj/
 build/
 app/Info.plist
-.venv/
-.baguette/
-__pycache__/
-dist/
+target/

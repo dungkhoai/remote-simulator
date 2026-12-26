@@ -1,0 +1,37 @@
+[package]
+name = "ios-remote-simulator"
+version = "0.2.0"
+edition = "2024"
+description = "Control and test apps in the iOS Simulator on your Mac from your iPhone"
+license = "MIT"
+repository = "https://github.com/dungkhoai/ios-remote-simulator"
+publish = false
+
+[dependencies]
+axum = { version = "0.8", features = ["ws"] }
+axum-server = { version = "0.8", features = ["tls-rustls-no-provider"] }
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+clap = { version = "4", features = ["derive", "env"] }
+futures-util = { version = "0.3", features = ["sink"] }
+getrandom = "0.3"
+hmac = "0.12"
+libc = "0.2"
+plist = "1"
+qrcode = { version = "0.14", default-features = false }
+rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
+regex = "1"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+subtle = "2"
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "io-util", "io-std", "sync", "time", "signal", "fs", "net"] }
+tokio-util = { version = "0.7", features = ["io", "rt"] }
+unicode-normalization = "0.1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

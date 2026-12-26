@@ -93,13 +93,17 @@ extension Data {
 
 struct APIError: LocalizedError {
     let message: String
-    var errorDescription: String? { message }
+    /// Thông báo của server là tiếng Việt cố định nên dùng luôn làm khoá dịch; câu chưa có bản dịch thì giữ nguyên.
+    var errorDescription: String? { Bundle.main.localizedString(forKey: message, value: message, table: nil) }
 }
 
 struct Simulator: Decodable, Identifiable, Hashable {
     let device: String, name: String, runtime: String, state: String
+    let platform: String? // server cũ không gửi
     var id: String { device }
     var booted: Bool { state == "Booted" }
+    var isPad: Bool { name.contains("iPad") }
+    var isAndroid: Bool { platform == "android" }
     var os: String {
         let p = (runtime.components(separatedBy: "SimRuntime.").last ?? runtime).split(separator: "-")
         return p.count >= 3 ? "\(p[0]) \(p[1]).\(p[2])" : runtime
@@ -193,7 +197,7 @@ final class Host: NSObject, URLSessionDelegate, @unchecked Sendable {
     func check(_ data: Data, _ r: URLResponse) throws {
         guard let h = r as? HTTPURLResponse, !(200..<300).contains(h.statusCode) else { return }
         let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        throw APIError(message: (body?["message"] ?? body?["error"]) as? String ?? "Máy Mac trả lỗi \(h.statusCode)")
+        throw APIError(message: (body?["message"] ?? body?["error"]) as? String ?? String(localized: "Máy Mac trả lỗi \(h.statusCode)"))
     }
     func data(_ path: String, base: URL? = nil, timeout: TimeInterval = 30) async throws -> Data {
         let (d, r) = try await session.data(for: URLRequest(url: url(path, base: base), timeoutInterval: timeout))

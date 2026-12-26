@@ -61,7 +61,7 @@ Apple only provides the iOS Simulator for macOS. Linux support is new, so please
 - 🤖 **Made for AI agents.** An MCP server lets Claude Code, Codex, Cursor and others read your reports and fix them.
 - 📏 **Measure.** Ruler, color picker, 8 pt grid, frame rate, CPU and RAM.
 - 🎥 **Capture.** Screenshots, video recordings and a live, filterable log.
-- 🌍 **Works away from home.** Direct and encrypted on the same Wi‑Fi, through a free Cloudflare Tunnel anywhere else. No account, no open ports.
+- 🌍 **Works away from home.** Direct and encrypted on the same Wi‑Fi, and when you turn on remote access, through a free Cloudflare Tunnel anywhere else. No account, no open ports.
 
 The apps and the server are in English and Vietnamese.
 
@@ -120,7 +120,10 @@ Close Terminal and keep the server running. It restarts by itself after a crash.
 | `remote-simulator status` | Shows whether it is running, and its addresses |
 | `remote-simulator qr` | Shows the QR code again |
 | `remote-simulator stop` | Stops it, and no longer starts it at login |
+| `remote-simulator remote on` | Allows connections from outside your network. `remote off` closes it |
 | `remote-simulator update` | Installs the latest version and restarts the background server |
+
+On a Mac you can also open **Remote Simulator** from the app list. While the server runs in the background, a menu bar icon shows its status and the QR code, and lets you turn remote access on or off, update, restart and stop.
 
 On a Linux computer you only reach over SSH, run `loginctl enable-linger` once so the server keeps running after you log out.
 
@@ -131,7 +134,9 @@ These work with both `remote-simulator` and `remote-simulator start`. To change 
 
 | Option | What it does |
 | --- | --- |
-| `--no-tunnel` | Local network only |
+| `--tunnel` | Starts with remote access on. By default only the local network works |
+| `--no-tunnel` | Never allows turning on remote access |
+| `--no-menubar` | Hides the menu bar icon on a Mac |
 | `--public-origin https://sim.example.com` | Uses your own tunnel with a fixed address, pointing to `http://127.0.0.1:7444` |
 | `--mailbox https://ntfy.example.com` | Uses your own ntfy server for the [mailbox](#how-it-works). Leave it empty (`--mailbox ""`) to turn the mailbox off |
 | `--max-bitrate 8` | Limits the video to this many Mbps |
@@ -192,7 +197,7 @@ Bug reports are plain files in `~/remote-simulator/bug-reports`: a `report.md` w
 - **The QR code gives full control of the simulators, so do not share it.** Use `--reset-token` if it leaks.
 - The code is a link to a page in this repository that opens the app. The secret part comes after `#`, which browsers never send over the network.
 - On the same Wi‑Fi, traffic is encrypted and the app only accepts the certificate from the QR code.
-- Cloudflare can decrypt the traffic that passes through its tunnel. Use `--no-tunnel` to stay on the local network.
+- Cloudflare can decrypt the traffic that passes through its tunnel. It is off until you turn on remote access.
 
 ## Build from source
 

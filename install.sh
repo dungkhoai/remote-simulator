@@ -2,9 +2,9 @@
 # Install the Remote Simulator server on this Mac or Linux computer. Run again to update.
 #   curl -fsSL https://raw.githubusercontent.com/dungkhoai/remote-simulator/main/install.sh | sh
 set -eu
-VERSION=0.4.2
-SHA256=60902348110ce5a2f85fb3de91de69f5f02bdfb6277edec7a411eca897c69c85
-SHA256_LINUX=84a93ccf3a5fd257d3605abe32027d7f22743fd77d493bc604aa125aca8ebfa8
+VERSION=0.4.3
+SHA256=ac8cf7c0c803c5e6169731467db10d10a33c5a351e892cfd7aa01e215402aa73
+SHA256_LINUX=dc6f742aa7a722e2ed6ba41dc12cbd0d57d8f93fc3d96e1d0aa3e1a1a13b1372
 BIN="${IRS_BIN:-$HOME/.local/bin}"
 
 LINUX=
@@ -48,6 +48,9 @@ JOB="gui/$(id -u)/com.remotesim.server"
 if [ -n "$LINUX" ]; then
   if systemctl --user --quiet is-active remote-simulator 2>/dev/null; then systemctl --user restart remote-simulator && say "Restarted the background server." "Đã chạy lại server nền."; fi
 elif launchctl print "$JOB" >/dev/null 2>&1; then launchctl kickstart -k "$JOB" && say "Restarted the background server." "Đã chạy lại server nền."; fi
+
+# On a Mac, also add Remote Simulator to the app list.
+[ -n "$LINUX" ] || "$BIN/remote-simulator" app 2>/dev/null || true
 
 if ! command -v cloudflared >/dev/null 2>&1 && [ ! -x "$BIN/cloudflared" ]; then
   if [ -n "$LINUX" ]; then

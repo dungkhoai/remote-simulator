@@ -5,7 +5,7 @@ use std::{
     os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt},
     path::{Path, PathBuf},
     process::Stdio,
-    sync::{Arc, OnceLock},
+    sync::{Arc, OnceLock, atomic::Ordering},
     time::{Duration, Instant, SystemTime},
 };
 
@@ -18,7 +18,7 @@ use sha2::{Digest, Sha256};
 use tokio::{
     io::{AsyncBufReadExt, BufReader},
     process::Command,
-    sync::{Notify, watch},
+    sync::watch,
     time::sleep,
 };
 
@@ -177,13 +177,52 @@ async fn wait_for_dns(url: &str) {
     }
 }
 
-pub async fn tunnel(app: Arc<App>, port: u16, first: Arc<Notify>, mut quit: watch::Receiver<bool>) {
+/// Có tệp này trong thư mục cấu hình thì server mở kết nối từ xa, xoá đi thì đóng. Icon, lệnh `remote` và `--tunnel` đều dùng nó,
+/// nên server tự chạy lại sau lỗi vẫn giữ đúng lựa chọn.
+pub fn remote_switch(config: &Path) -> std::path::PathBuf {
+    config.join("remote-on")
+}
+pub fn set_remote(config: &Path, on: bool) -> std::io::Result<()> {
+    let f = remote_switch(config);
+    if on {
+        return write_private(&f, "");
+    }
+    fs::remove_file(f).or_else(|e| if e.kind() == std::io::ErrorKind::NotFound { Ok(()) } else { Err(e) })
+}
+/// Mở và đóng tunnel theo công tắc ở trên, tới khi server dừng.
+pub async fn remote(app: Arc<App>, port: u16, config: std::path::PathBuf, mut quit: watch::Receiver<bool>) {
+    let switch = remote_switch(&config);
+    loop {
+        while !switch.exists() {
+            tokio::select! { _ = sleep(Duration::from_millis(500)) => {}, _ = quit.changed() => return }
+        }
+        let (off, closing) = watch::channel(false);
+        let mut open = tokio::spawn(tunnel(app.clone(), port, closing));
+        let done = loop {
+            tokio::select! {
+                _ = sleep(Duration::from_millis(500)) => if !switch.exists() { break false },
+                _ = quit.changed() => break true,
+                // Chỉ tự kết thúc khi thiếu cloudflared.
+                _ = &mut open => { let _ = set_remote(&config, false); break false }
+            }
+        };
+        let _ = off.send(true);
+        if !open.is_finished() {
+            let _ = open.await;
+        }
+        if done {
+            return;
+        }
+    }
+}
+async fn tunnel(app: Arc<App>, port: u16, mut quit: watch::Receiver<bool>) {
     let address = Regex::new(r"https://[a-z0-9-]+\.trycloudflare\.com").unwrap();
     loop {
         let Ok(mut child) = command("cloudflared").args(["tunnel", "--no-autoupdate", "--url", &format!("http://127.0.0.1:{port}")]).stderr(Stdio::piped()).spawn() else {
             let how = if LINUX { "https://github.com/cloudflare/cloudflared/releases" } else { "brew install cloudflared" };
             say!("cloudflared is not installed, so only the local network will work. To install it: {how}", "Chưa có cloudflared nên chỉ dùng được trong cùng mạng. Cài bằng: {how}");
-            return first.notify_one();
+            app.no_cloudflared.fetch_add(1, Ordering::Relaxed);
+            return;
         };
         let mut lines = BufReader::new(child.stderr.take().unwrap()).lines();
         let read = async {
@@ -191,7 +230,6 @@ pub async fn tunnel(app: Arc<App>, port: u16, first: Arc<Notify>, mut quit: watc
                 if let Some(m) = address.find_iter(&line).find(|m| !m.as_str().starts_with("https://api.")) {
                     wait_for_dns(m.as_str()).await;
                     *app.public.lock().unwrap() = Some(m.as_str().to_owned());
-                    first.notify_one();
                 }
             }
         };
@@ -202,7 +240,7 @@ pub async fn tunnel(app: Arc<App>, port: u16, first: Arc<Notify>, mut quit: watc
             return;
         }
         say!("The tunnel closed, retrying in 5 seconds...", "Tunnel bị ngắt, thử lại sau 5 giây...");
-        sleep(Duration::from_secs(5)).await;
+        tokio::select! { _ = sleep(Duration::from_secs(5)) => {}, _ = quit.changed() => return }
     }
 }
 

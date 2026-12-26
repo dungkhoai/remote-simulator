@@ -4,9 +4,13 @@
 //!   iPhone (4G/5G) --Cloudflare tunnel----> server --> baguette, simctl
 mod android;
 mod api;
+#[cfg(target_os = "macos")]
+mod bundle;
 mod device;
 mod live;
 mod mcp;
+#[cfg(target_os = "macos")]
+mod menubar;
 mod proc;
 mod service;
 mod setup;
@@ -17,7 +21,7 @@ use std::{
     net::{SocketAddr, TcpListener},
     path::PathBuf,
     process::ExitCode,
-    sync::{Arc, Mutex, OnceLock},
+    sync::{Arc, Mutex, OnceLock, atomic::AtomicUsize},
     time::Duration,
 };
 
@@ -32,7 +36,7 @@ use clap::{Parser, Subcommand};
 use sha2::{Digest, Sha256};
 use tokio::{
     signal::unix::{SignalKind, signal},
-    sync::{Notify, watch},
+    sync::watch,
     time::timeout,
 };
 
@@ -71,7 +75,10 @@ pub struct Options {
     /// Port for the local network. The next port up is used by the tunnel, on this computer only
     #[arg(long, global = true, default_value_t = 7443, value_parser = clap::value_parser!(u16).range(1..65535))]
     port: u16,
-    /// Local network only
+    /// Also allow connections from outside the local network, through a free Cloudflare Tunnel
+    #[arg(long, global = true, conflicts_with_all = ["no_tunnel", "public_origin"])]
+    tunnel: bool,
+    /// Local network only, and never allow turning on remote access
     #[arg(long, global = true)]
     no_tunnel: bool,
     /// Address of your own tunnel, pointing to port + 1
@@ -95,6 +102,14 @@ pub struct Options {
     /// Boot this simulator at startup: a UDID, or avd-NAME for Android (can be repeated)
     #[arg(long, global = true, value_name = "ID")]
     device: Vec<String>,
+    /// Do not show the menu bar icon while running in the background
+    #[arg(long, global = true, hide = LINUX)]
+    no_menubar: bool,
+}
+#[derive(Clone, Copy, PartialEq, clap::ValueEnum)]
+pub enum Switch {
+    On,
+    Off,
 }
 #[derive(Subcommand)]
 enum Task {
@@ -118,10 +133,34 @@ enum Task {
     Status,
     /// Show the pairing QR code of the running server again
     Qr,
+    /// Turn remote access on or off while the server is running
+    Remote {
+        #[arg(value_enum)]
+        state: Switch,
+    },
     /// Update to the latest version, and restart the background server if it is running
     Update,
+    /// Icon trên thanh menu, do server chạy nền tự mở
+    #[cfg(target_os = "macos")]
+    #[command(hide = true)]
+    Menubar,
+    /// Do Remote Simulator.app gọi: chạy server nếu chưa chạy, rồi mở menu của icon
+    #[cfg(target_os = "macos")]
+    #[command(hide = true)]
+    Open {
+        #[arg(long)]
+        login: bool,
+    },
+    /// Thêm Remote Simulator.app vào danh sách ứng dụng, tệp cài đặt gọi
+    #[cfg(target_os = "macos")]
+    #[command(hide = true)]
+    App,
 }
 impl Options {
+    /// Địa chỉ riêng thì luôn mở, không có gì để bật tắt.
+    pub fn can_remote(&self) -> bool {
+        !self.no_tunnel && self.public_origin.is_none()
+    }
     pub fn config(&self) -> PathBuf {
         self.config_dir.clone().unwrap_or_else(|| std::env::home_dir().unwrap_or_default().join(".config/remote-simulator"))
     }
@@ -153,6 +192,8 @@ pub struct App {
     pub public: Mutex<Option<String>>,
     pub mailbox: Option<String>,
     pub token_hash: [u8; 32],
+    /// Số lần muốn mở kết nối từ xa mà máy chưa cài cloudflared.
+    pub no_cloudflared: AtomicUsize,
     devices: Mutex<HashMap<String, Machine>>,
 }
 impl App {
@@ -220,7 +261,14 @@ async fn main() -> ExitCode {
         Some(Task::Stop) => service::stop(&opt),
         Some(Task::Status) => service::status(&opt),
         Some(Task::Qr) => service::qr(&opt),
+        Some(Task::Remote { state }) => service::remote(&opt, *state == Switch::On),
         Some(Task::Update) => update::run(),
+        #[cfg(target_os = "macos")]
+        Some(Task::Menubar) => menubar::run(&opt),
+        #[cfg(target_os = "macos")]
+        Some(Task::Open { login }) => service::open(&opt, *login).await,
+        #[cfg(target_os = "macos")]
+        Some(Task::App) => service::add_app(&opt, false, false),
         None => serve(opt).await,
     };
     if let Err(e) = outcome {
@@ -234,7 +282,7 @@ async fn serve(opt: Options) -> std::result::Result<(), Box<dyn std::error::Erro
     setup::install_baguette().await?;
     let config = opt.config();
     let background = std::env::var_os(service::BACKGROUND).is_some();
-    let me = setup::identity(&config, opt.reset_token)?;
+    let me = Arc::new(setup::identity(&config, opt.reset_token)?);
     let (port, inner) = (opt.port, opt.port + 1);
     // Giữ cả hai cổng trước khi làm gì khác. Cổng thứ hai chỉ dành cho tunnel trên chính máy này.
     let bind = |ip: [u8; 4], port| TcpListener::bind(SocketAddr::from((ip, port))).and_then(|l| l.set_nonblocking(true).map(|_| l));
@@ -250,9 +298,11 @@ async fn serve(opt: Options) -> std::result::Result<(), Box<dyn std::error::Erro
         public: Mutex::new(opt.public_origin.clone()),
         mailbox,
         token_hash: Sha256::digest(&me.token).into(),
+        no_cloudflared: AtomicUsize::new(0),
         devices: Mutex::default(),
         opt,
     });
+    let can_remote = app.opt.can_remote();
     let handle = Handle::new();
     let tls = RustlsConfig::from_config(Arc::new(me.tls.clone()));
     tokio::spawn(axum_server::from_tcp_rustls(outer, tls)?.handle(handle.clone()).serve(routes(app.clone()).into_make_service()));
@@ -264,13 +314,29 @@ async fn serve(opt: Options) -> std::result::Result<(), Box<dyn std::error::Erro
 
     let (quit, quitting) = watch::channel(false);
     let mut link_task = None;
-    if !app.opt.no_tunnel && app.opt.public_origin.is_none() {
-        say!("Opening the remote connection, about 15 seconds...", "Đang mở kết nối từ xa, khoảng 15 giây...");
-        let first = Arc::new(Notify::new());
-        link_task = Some(tokio::spawn(setup::tunnel(app.clone(), inner, first.clone(), quitting)));
-        let _ = timeout(Duration::from_secs(30), first.notified()).await;
+    // Icon hiện ngay từ đầu, để người dùng thấy server đang khởi động.
+    #[cfg(target_os = "macos")]
+    let ready = Arc::new(OnceLock::<(String, Vec<String>)>::new());
+    #[cfg(target_os = "macos")]
+    if background && !app.opt.no_menubar {
+        let (a, me, ready) = (app.clone(), me.clone(), ready.clone());
+        tokio::spawn(menubar::show(app.clone(), quit.subscribe(), move || ready.get().map(|(first, lan)| (first.clone(), setup::pairing_link(&a, &me, lan)))));
+    }
+    if can_remote {
+        if !background {
+            setup::set_remote(&config, app.opt.tunnel)?;
+        }
+        link_task = Some(tokio::spawn(setup::remote(app.clone(), inner, config.clone(), quitting)));
         if let Some(m) = app.mailbox.clone() {
             tokio::spawn(setup::announce(app.clone(), m, me.token.clone()));
+        }
+        let switch = setup::remote_switch(&config);
+        if switch.exists() {
+            say!("Opening the remote connection, about 15 seconds...", "Đang mở kết nối từ xa, khoảng 15 giây...");
+            let start = std::time::Instant::now();
+            while switch.exists() && app.public.lock().unwrap().is_none() && start.elapsed() < Duration::from_secs(30) {
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
         }
     }
     for udid in &app.opt.device {
@@ -282,14 +348,30 @@ async fn serve(opt: Options) -> std::result::Result<(), Box<dyn std::error::Erro
 
     let lan = setup::lan(&app.name, port).await;
     let link = setup::pairing_link(&app, &me, &lan);
-    setup::write_private(&config.join("pairing-link"), &link)?;
+    let link_file = config.join("pairing-link");
+    setup::write_private(&link_file, &link)?;
+    // Địa chỉ từ xa đổi giữa chừng thì lệnh qr và status cũng phải thấy.
+    tokio::spawn({
+        let (app, me, lan, mut last) = (app.clone(), me.clone(), lan.clone(), link.clone());
+        async move {
+            loop {
+                tokio::time::sleep(Duration::from_secs(1)).await;
+                let now = setup::pairing_link(&app, &me, &lan);
+                if now != last && setup::write_private(&link_file, &now).is_ok() {
+                    last = now;
+                }
+            }
+        }
+    });
     if background {
         // Đầu ra đi vào tệp log, không để mã ghép nối ở đó.
         say!("Ready.", "Sẵn sàng.");
     } else {
         setup::print_qr(&link)?;
     }
-    let (lan, remote, reports) = (lan.join("  "), app.public.lock().unwrap().clone().unwrap_or("–".into()), app.opt.reports_dir.display());
+    #[cfg(target_os = "macos")]
+    let _ = ready.set((lan.first().cloned().unwrap_or_default(), lan.clone()));
+    let (lan, remote, reports) = (lan.join("  "), app.public.lock().unwrap().clone().unwrap_or(t("off (turn on with --tunnel)", "đang tắt (bật bằng --tunnel)").into()), app.opt.reports_dir.display());
     if !background { say!(
         "\nOpen Remote Simulator on your phone and scan the code above.\n  Wi-Fi:   {lan}\n  Remote:  {remote}\n  Bugs:    {reports}\nThis code gives full control of the simulators, so do not share it. Press Ctrl+C to stop.\nTo keep it running after you close Terminal: press Ctrl+C, then run {} start",
         "\nMở app Remote Simulator trên điện thoại và quét mã trên.\n  Wi-Fi:     {lan}\n  Từ xa:     {remote}\n  Báo bug:   {reports}\nMã này cho toàn quyền điều khiển máy ảo, đừng chia sẻ. Ctrl+C để dừng.\nMuốn đóng Terminal mà server vẫn chạy: Ctrl+C rồi chạy {} start",

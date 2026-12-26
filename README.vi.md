@@ -61,7 +61,7 @@ Apple chỉ làm iOS Simulator cho macOS. Bản Linux còn mới, gặp lỗi th
 - 🤖 **Sẵn sàng cho AI agent.** Có MCP server để Claude Code, Codex, Cursor và các agent khác đọc báo cáo rồi sửa.
 - 📏 **Đo.** Thước đo, mã màu, lưới 8 pt, khung hình/giây, CPU và RAM.
 - 🎥 **Ghi lại.** Chụp ảnh, quay video, log trực tiếp có bộ lọc.
-- 🌍 **Dùng được cả khi ra ngoài.** Cùng Wi‑Fi thì nối thẳng và mã hoá, khác mạng thì qua Cloudflare Tunnel miễn phí. Không cần tài khoản hay mở cổng.
+- 🌍 **Dùng được cả khi ra ngoài.** Cùng Wi‑Fi thì nối thẳng và mã hoá, khác mạng thì bật kết nối từ xa để đi qua Cloudflare Tunnel miễn phí. Không cần tài khoản hay mở cổng.
 
 App và server có tiếng Việt và tiếng Anh.
 
@@ -120,7 +120,10 @@ Token này cho toàn quyền điều khiển máy ảo, chỉ đưa cho agent b�
 | `remote-simulator status` | Cho biết server có đang chạy không, và địa chỉ |
 | `remote-simulator qr` | Hiện lại mã QR |
 | `remote-simulator stop` | Dừng, và không tự chạy khi đăng nhập nữa |
+| `remote-simulator remote on` | Cho kết nối từ ngoài mạng của bạn. `remote off` để đóng lại |
 | `remote-simulator update` | Cài bản mới nhất và chạy lại server nền |
+
+Trên Mac có thể mở **Remote Simulator** từ danh sách ứng dụng. Khi server chạy nền, icon trên thanh menu cho xem trạng thái, mã QR, và để bật tắt kết nối từ xa, cập nhật, chạy lại hoặc dừng.
 
 Máy Linux chỉ vào qua SSH thì chạy `loginctl enable-linger` một lần, để server không tắt khi bạn thoát.
 
@@ -131,7 +134,9 @@ Dùng được với cả `remote-simulator` và `remote-simulator start`. Muố
 
 | Tuỳ chọn | Tác dụng |
 | --- | --- |
-| `--no-tunnel` | Chỉ dùng trong mạng nội bộ |
+| `--tunnel` | Bật sẵn kết nối từ xa khi chạy. Mặc định chỉ dùng trong mạng nội bộ |
+| `--no-tunnel` | Không bao giờ cho bật kết nối từ xa |
+| `--no-menubar` | Ẩn icon trên thanh menu của Mac |
 | `--public-origin https://sim.example.com` | Dùng tunnel riêng có địa chỉ cố định, trỏ về `http://127.0.0.1:7444` |
 | `--mailbox https://ntfy.example.com` | Dùng server ntfy riêng cho [hộp thư](#cách-hoạt-động). Để rỗng (`--mailbox ""`) thì tắt hộp thư |
 | `--max-bitrate 8` | Giới hạn Mbps của hình |
@@ -192,7 +197,7 @@ Báo cáo bug là các tệp thường trong `~/remote-simulator/bug-reports`: m
 - **Mã QR cho toàn quyền điều khiển máy ảo, đừng chia sẻ.** Lỡ lộ thì chạy với `--reset-token`.
 - Mã là liên kết tới một trang trong kho mã này để mở app. Phần bí mật nằm sau dấu `#`, trình duyệt không bao giờ gửi phần đó lên mạng.
 - Cùng Wi‑Fi thì dữ liệu được mã hoá, và app chỉ nhận đúng chứng chỉ có trong mã QR.
-- Cloudflare giải mã được dữ liệu đi qua tunnel của họ. Dùng `--no-tunnel` để chỉ ở trong mạng nội bộ.
+- Cloudflare giải mã được dữ liệu đi qua tunnel của họ. Tunnel này tắt cho tới khi bạn bật kết nối từ xa.
 
 ## Build từ mã nguồn
 

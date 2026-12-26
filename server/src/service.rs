@@ -170,6 +170,9 @@ fn invocation(s: &Service, opt: &Options, exe: &Path) -> Any<Invocation> {
     if opt.no_tunnel {
         args.push("--no-tunnel".into());
     }
+    if opt.no_menubar {
+        args.push("--no-menubar".into());
+    }
     if let Some(o) = &opt.public_origin {
         args.extend(["--public-origin".into(), o.clone()]);
     }
@@ -234,12 +237,14 @@ pub async fn start(opt: &Options, login: bool) -> Any<()> {
     }
     setup::identity(&s.config, opt.reset_token)?; // chỉ đổi token một lần, không phải mỗi lần launchd chạy lại
     let _ = fs::remove_file(s.config.join("pairing-link"));
+    // Mỗi lần tự tay chạy là bắt đầu chỉ trong mạng này, trừ khi yêu cầu khác.
+    setup::set_remote(&s.config, opt.tunnel)?;
     if let Some(dir) = s.log().parent() {
         fs::create_dir_all(dir)?;
     }
     setup::write_private(&s.log(), "")?;
     s.load(opt, login)?;
-    if !opt.no_tunnel && opt.public_origin.is_none() {
+    if opt.tunnel {
         say!("Starting. Opening the remote connection takes about 15 seconds...", "Đang khởi động, mở kết nối từ xa mất khoảng 15 giây...");
     }
     let start = Instant::now();
@@ -258,6 +263,10 @@ pub async fn start(opt: &Options, login: bool) -> Any<()> {
     };
     setup::print_qr(&link.text)?;
     show(&s, &link);
+    #[cfg(target_os = "macos")]
+    if let Err(e) = add_app(opt, login, true) {
+        eprintln!("Remote Simulator.app: {e}");
+    }
     if login {
         say!("It also starts when you log in to this computer.", "Server cũng tự chạy khi bạn đăng nhập máy tính.");
     } else {
@@ -269,12 +278,52 @@ pub async fn start(opt: &Options, login: bool) -> Any<()> {
     Ok(())
 }
 fn show(s: &Service, l: &Link) {
-    let (lan, remote, log, cmd) = (l.lan.join("  "), l.remote.as_deref().unwrap_or("–"), s.log(), mcp::shell_word(&mcp::launcher()));
+    let (lan, remote, log, cmd) = (l.lan.join("  "), l.remote.clone().unwrap_or_else(|| format!("{}  ({} remote on)", t("off", "đang tắt"), mcp::shell_word(&mcp::launcher()))), s.log(), mcp::shell_word(&mcp::launcher()));
     let log = log.display();
     say!(
         "\nThe server is running in the background; you can close this window.\n  Wi-Fi:   {lan}\n  Remote:  {remote}\n  Log:     {log}\n  Stop:    {cmd} stop\n  QR code: {cmd} qr\nThe code gives full control of the simulators, so do not share it.",
         "\nServer đang chạy nền, có thể đóng cửa sổ này.\n  Wi-Fi:   {lan}\n  Từ xa:   {remote}\n  Log:     {log}\n  Dừng:    {cmd} stop\n  Mã QR:   {cmd} qr\nMã này cho toàn quyền điều khiển máy ảo, đừng chia sẻ."
     );
+}
+/// Thêm hoặc cập nhật Remote Simulator.app. Server dùng thư mục cấu hình riêng thì không có app.
+#[cfg(target_os = "macos")]
+pub fn add_app(opt: &Options, login: bool, replace: bool) -> Any<()> {
+    if opt.config_dir.is_some() && std::env::var_os("REMOTE_SIM_APP_DIR").is_none() {
+        return Ok(());
+    }
+    let (mut args, mut vars) = invocation(&Service::new(opt)?, opt, &std::env::current_exe()?)?;
+    if opt.config_dir.is_none() && let Some(i) = args.iter().position(|a| a == "--config-dir") {
+        args.drain(i..i + 2); // có tham số này là thành một dịch vụ tên khác
+    }
+    if login {
+        args.push("--login".into());
+    }
+    if opt.tunnel {
+        args.push("--tunnel".into());
+    }
+    vars.retain(|(k, _)| *k != BACKGROUND);
+    let app = crate::bundle::install(&args, &vars, replace)?;
+    say!("You can also start it from the app list: {}", "Cũng mở được từ danh sách ứng dụng: {}", app.display());
+    Ok(())
+}
+#[cfg(target_os = "macos")]
+pub async fn open(opt: &Options, login: bool) -> Any<()> {
+    let s = Service::new(opt)?;
+    fs::create_dir_all(&s.config)?;
+    if !opt.no_menubar {
+        fs::write(s.config.join(crate::menubar::POP_UP), "")?;
+    }
+    if !s.loaded() && let Err(e) = start(opt, login).await {
+        let _ = fs::remove_file(s.config.join(crate::menubar::POP_UP));
+        if let Some(m) = objc2::MainThreadMarker::new() {
+            crate::menubar::alert(m, &e.to_string());
+        }
+        return Err(e);
+    }
+    if opt.no_menubar && let Some(m) = objc2::MainThreadMarker::new() {
+        crate::menubar::alert(m, t("The server is running in the background.", "Server đang chạy nền."));
+    }
+    Ok(())
 }
 pub fn stop(opt: &Options) -> Any<()> {
     let s = Service::new(opt)?;
@@ -285,6 +334,27 @@ pub fn stop(opt: &Options) -> Any<()> {
         say!("The server is not running in the background.", "Server không chạy nền.");
     }
     Ok(())
+}
+pub fn remote(opt: &Options, on: bool) -> Any<()> {
+    let s = Service::new(opt)?;
+    s.link().filter(Link::answers).ok_or(t("The server is not running.", "Server không chạy."))?;
+    setup::set_remote(&s.config, on)?;
+    if on {
+        say!("Opening the remote connection, about 15 seconds...", "Đang mở kết nối từ xa, khoảng 15 giây...");
+    }
+    let start = Instant::now();
+    loop {
+        sleep(Duration::from_millis(500));
+        let address = s.link().and_then(|l| l.remote);
+        match address {
+            Some(a) if on => say!("Remote access is on: {}", "Đã bật kết nối từ xa: {}", a),
+            None if !on => say!("Remote access is off. Only the local network works now.", "Đã tắt kết nối từ xa. Giờ chỉ dùng được trong cùng mạng."),
+            _ if on && !setup::remote_switch(&s.config).exists() => return Err(t("Remote access is not available. Install cloudflared first (on a Mac: brew install cloudflared), and check that the server was not started with --no-tunnel.", "Chưa bật được kết nối từ xa. Hãy cài cloudflared trước (trên Mac: brew install cloudflared).").into()),
+            _ if start.elapsed() > Duration::from_secs(45) => return Err(t("No answer from the server yet. Check its log.", "Server chưa phản hồi. Xem log của server.").into()),
+            _ => continue,
+        }
+        return Ok(());
+    }
 }
 pub fn status(opt: &Options) -> Any<()> {
     let s = Service::new(opt)?;

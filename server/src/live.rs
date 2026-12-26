@@ -2,7 +2,7 @@
 use std::{
     collections::{BTreeSet, VecDeque},
     process::Stdio,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, atomic::{AtomicUsize, Ordering}},
     time::{Duration, Instant},
 };
 
@@ -170,6 +170,21 @@ fn modifier(usage: u64) -> Option<&'static str> {
     ["control", "shift", "option", "command"].get((usage.checked_sub(0xE0).filter(|u| *u < 8)? % 4) as usize).copied()
 }
 
+/// Số điện thoại đang điều khiển máy ảo.
+pub static DRIVERS: AtomicUsize = AtomicUsize::new(0);
+struct Counted;
+impl Counted {
+    fn new() -> Self {
+        DRIVERS.fetch_add(1, Ordering::Relaxed);
+        Self
+    }
+}
+impl Drop for Counted {
+    fn drop(&mut self) {
+        DRIVERS.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
 pub async fn control(Target(dev): Target, ws: WebSocketUpgrade) -> Response {
     ws.max_message_size(64 * 1024).on_upgrade(move |ws| drive(dev, ws))
 }
@@ -255,6 +270,7 @@ impl Driver {
 }
 
 async fn drive(dev: Machine, ws: WebSocket) {
+    let _counted = Counted::new();
     let (mut sink, mut source) = ws.split();
     let (out, mut outbox) = mpsc::unbounded_channel::<Message>();
     let writer = tokio::spawn(async move {

@@ -10,6 +10,7 @@ mod mcp;
 mod proc;
 mod service;
 mod setup;
+mod update;
 
 use std::{
     collections::HashMap,
@@ -117,6 +118,8 @@ enum Task {
     Status,
     /// Show the pairing QR code of the running server again
     Qr,
+    /// Update to the latest version, and restart the background server if it is running
+    Update,
 }
 impl Options {
     pub fn config(&self) -> PathBuf {
@@ -217,6 +220,7 @@ async fn main() -> ExitCode {
         Some(Task::Stop) => service::stop(&opt),
         Some(Task::Status) => service::status(&opt),
         Some(Task::Qr) => service::qr(&opt),
+        Some(Task::Update) => update::run(),
         None => serve(opt).await,
     };
     if let Err(e) = outcome {

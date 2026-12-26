@@ -120,6 +120,7 @@ Close Terminal and keep the server running. It restarts by itself after a crash.
 | `remote-simulator status` | Shows whether it is running, and its addresses |
 | `remote-simulator qr` | Shows the QR code again |
 | `remote-simulator stop` | Stops it, and no longer starts it at login |
+| `remote-simulator update` | Installs the latest version and restarts the background server |
 
 On a Linux computer you only reach over SSH, run `loginctl enable-linger` once so the server keeps running after you log out.
 

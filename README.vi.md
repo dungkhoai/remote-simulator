@@ -120,6 +120,7 @@ Token này cho toàn quyền điều khiển máy ảo, chỉ đưa cho agent b�
 | `remote-simulator status` | Cho biết server có đang chạy không, và địa chỉ |
 | `remote-simulator qr` | Hiện lại mã QR |
 | `remote-simulator stop` | Dừng, và không tự chạy khi đăng nhập nữa |
+| `remote-simulator update` | Cài bản mới nhất và chạy lại server nền |
 
 Máy Linux chỉ vào qua SSH thì chạy `loginctl enable-linger` một lần, để server không tắt khi bạn thoát.
 

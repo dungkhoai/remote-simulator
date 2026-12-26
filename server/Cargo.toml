@@ -1,6 +1,6 @@
 [package]
 name = "remote-simulator"
-version = "0.4.1"
+version = "0.4.2"
 edition = "2024"
 description = "Control and test apps in iOS simulators and Android emulators on your computer from your phone"
 license = "MIT"

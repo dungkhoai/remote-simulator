@@ -4,6 +4,21 @@
 
 Control and test apps in the iOS Simulator on your Mac from your iPhone. The iPhone app shows the simulator full screen, with the tools behind one draggable floating button.
 
+<table>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/dungkhoai/ios-remote-simulator/main/docs/screenshots/devices.jpg" width="200" alt="List of simulators on the Mac"></td>
+    <td><img src="https://raw.githubusercontent.com/dungkhoai/ios-remote-simulator/main/docs/screenshots/tools.jpg" width="200" alt="Tools panel over the simulator"></td>
+    <td><img src="https://raw.githubusercontent.com/dungkhoai/ios-remote-simulator/main/docs/screenshots/mark-bug.jpg" width="200" alt="Marking a faulty area with a note"></td>
+    <td><img src="https://raw.githubusercontent.com/dungkhoai/ios-remote-simulator/main/docs/screenshots/ruler.jpg" width="200" alt="Ruler showing a size in points"></td>
+  </tr>
+  <tr>
+    <td align="center">Simulators on your Mac</td>
+    <td align="center">Tools</td>
+    <td align="center">Mark a bug</td>
+    <td align="center">Ruler</td>
+  </tr>
+</table>
+
 The app and the server messages are currently in Vietnamese. This page gives the Vietnamese label wherever you need to tap one.
 
 ## Install the server on your Mac

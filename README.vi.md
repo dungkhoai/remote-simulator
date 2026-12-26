@@ -4,6 +4,21 @@
 
 Điều khiển và test app trên iOS Simulator của máy Mac bằng iPhone. App iPhone hiện simulator toàn màn hình, công cụ nằm trong một nút nổi kéo được.
 
+<table>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/dungkhoai/ios-remote-simulator/main/docs/screenshots/devices.jpg" width="200" alt="Danh sách máy ảo trên máy Mac"></td>
+    <td><img src="https://raw.githubusercontent.com/dungkhoai/ios-remote-simulator/main/docs/screenshots/tools.jpg" width="200" alt="Bảng công cụ trên màn hình máy ảo"></td>
+    <td><img src="https://raw.githubusercontent.com/dungkhoai/ios-remote-simulator/main/docs/screenshots/mark-bug.jpg" width="200" alt="Khoanh vùng lỗi và ghi chú"></td>
+    <td><img src="https://raw.githubusercontent.com/dungkhoai/ios-remote-simulator/main/docs/screenshots/ruler.jpg" width="200" alt="Thước đo hiện kích thước theo point"></td>
+  </tr>
+  <tr>
+    <td align="center">Máy ảo trên máy Mac</td>
+    <td align="center">Công cụ</td>
+    <td align="center">Khoanh bug</td>
+    <td align="center">Thước đo</td>
+  </tr>
+</table>
+
 ## Cài server trên máy Mac
 
 Cần chip Apple và Xcode. Một lệnh cài hết phần còn lại:

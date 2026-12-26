@@ -97,3 +97,7 @@ Token này cho toàn quyền điều khiển simulator, chỉ đưa cho agent b�
 - `server/ios_remote_simulator/mcp_server.py`: MCP cho agent đọc bug.
 - Baguette 0.6.2: lấy hình H.264 và gửi cảm ứng. Đã ghim phiên bản vì nó dùng API riêng của Apple; sau khi cập nhật Xcode hãy thử lại.
 - `app/`: app SwiftUI, dự án sinh từ `project.yml`.
+
+## Giấy phép
+
+[MIT](LICENSE). Baguette (Apache-2.0) được tải riêng khi chạy lần đầu, không nằm trong mã nguồn này.

@@ -7,6 +7,8 @@ name = "ios-remote-simulator"
 version = "0.1.0"
 description = "Control and test apps in the iOS Simulator on your Mac from your iPhone"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = ["aiohttp==3.14.5", "segno==1.6.6"]
 classifiers = ["Operating System :: MacOS"]

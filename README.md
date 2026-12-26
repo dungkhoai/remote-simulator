@@ -1,103 +1,112 @@
 # Remote Simulator
 
-Điều khiển và test app trên iOS Simulator của máy Mac bằng iPhone. App iPhone hiện simulator toàn màn hình, công cụ nằm trong một nút nổi kéo được.
+**English** | [Tiếng Việt](README.vi.md)
 
-## Cài server trên máy Mac
+Control and test apps in the iOS Simulator on your Mac from your iPhone. The iPhone app shows the simulator full screen, with the tools behind one draggable floating button.
 
-Cần chip Apple và Xcode. Một lệnh cài hết phần còn lại:
+The app and the server messages are currently in Vietnamese. This page gives the Vietnamese label wherever you need to tap one.
+
+## Install the server on your Mac
+
+You need Apple silicon and Xcode. One command installs the rest:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/dungkhoai/ios-remote-simulator/main/install.sh | sh
 ```
 
-Sau đó chạy, server in ra mã QR:
+Then start the server, which prints a QR code:
 
 ```sh
 ios-remote-simulator
 ```
 
-Lần chạy đầu có tải Baguette (46 MB, có kiểm tra mã băm). Nếu đã tải mã nguồn thì chạy `./start.sh` cũng được.
+The first run downloads Baguette (46 MB, checked against a pinned hash). If you have the source code, `./start.sh` works too. To update, run the install command again.
 
-## Cài app lên iPhone
+## Install the app on your iPhone
+
+You need [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
 
 ```sh
-cd app && xcodegen generate && open RemoteSimulator.xcodeproj
+git clone https://github.com/dungkhoai/ios-remote-simulator.git
+cd ios-remote-simulator/app && xcodegen generate && open RemoteSimulator.xcodeproj
 ```
 
-Trong Xcode, chọn Team ở mục Signing & Capabilities, đổi Bundle Identifier nếu bị trùng, chọn iPhone rồi bấm Run. Mở app và quét mã QR. Nút máy tính ở góc trên để thêm và chuyển giữa nhiều máy Mac.
+In Xcode, choose your Team under Signing & Capabilities, change the Bundle Identifier if it is already taken, select your iPhone and press Run. Open the app and scan the QR code. The computer button in the top corner adds more Macs and switches between them.
 
-## Kết nối
+## Connection
 
-| | Đường đi | Khi nào |
+| | Route | When |
 | --- | --- | --- |
-| Cùng Wi-Fi | Thẳng từ iPhone tới máy Mac, mã hoá, ghim chứng chỉ theo mã QR | Luôn được ưu tiên |
-| Khác mạng | Qua Cloudflare Tunnel, không cần tài khoản hay mở cổng | Khi không tới được máy Mac trong Wi-Fi |
+| Same Wi-Fi | Straight from the iPhone to the Mac, encrypted, with the certificate pinned by the QR code | Always preferred |
+| Another network | Through Cloudflare Tunnel, with no account and no open ports | When the Mac cannot be reached over Wi-Fi |
 
-Địa chỉ Cloudflare miễn phí đổi mỗi lần server khởi động lại. Server để địa chỉ mới, có chữ ký, vào một hộp thư trên ntfy.sh có tên suy ra từ token; app tự đọc nên không phải quét lại mã.
+The server runs on your Mac, so the Mac must be on and online.
 
-Khi đi qua Cloudflare, họ giải mã được dữ liệu trên đường truyền. Muốn chỉ dùng Wi-Fi, chạy với `--no-tunnel`.
+The free Cloudflare address changes every time the server restarts. The server leaves the new address, signed, in a mailbox on ntfy.sh whose name is derived from the token. The app reads it by itself, so you do not need to scan the code again.
 
-## Công cụ
+Cloudflare can decrypt the traffic that passes through it. To use Wi-Fi only, run with `--no-tunnel`.
 
-| Nhóm | Có gì |
+## Tools
+
+| Group | What it does |
 | --- | --- |
-| Điều khiển | Chạm, vuốt, chụm hai ngón, về màn hình chính, đa nhiệm, khoá, xoay, bàn phím, mở app hoặc liên kết |
-| Đo | Thước đo theo point, mã màu, lưới 8 pt, khung hình/giây, CPU và RAM của app đang mở |
-| Ghi lại | Chụp ảnh, quay video, log trực tiếp, khoanh bug theo vùng, báo bug |
+| Control | Tap, swipe, two-finger pinch, home, app switcher, lock, rotate, keyboard, open an app or a link |
+| Measure | Ruler in points, color picker, 8 pt grid, frames per second, CPU and RAM of the app in front |
+| Capture | Screenshot, video recording, live log, region bug marking, bug report |
 
-**Bàn phím** có hai cách nhập:
+**Keyboard** ("Bàn phím") has two ways to type:
 
-- Bật công tắc "Bàn phím của máy ảo", rồi chạm vào ô nhập và gõ trên máy ảo như điện thoại thật. Chỉ cần bật một lần cho mỗi máy ảo.
-- Gõ bằng bàn phím iPhone rồi gửi sang. Cách này nhập được tiếng Việt và emoji.
+- Turn on "Bàn phím của máy ảo" (the simulator's keyboard), then tap a text field and type on the simulator as on a real phone. You only need to turn it on once per simulator.
+- Type with the iPhone keyboard and send the text over. This also handles accented text and emoji.
 
-**Khoanh bug:** màn hình đứng lại, kéo để vẽ vùng lỗi rồi ghi chú cho vùng đó. Chạm vào vùng để sửa hoặc xoá. Có thể khoanh nhiều vùng, mỗi vùng có ảnh cắt và toạ độ riêng trong báo cáo.
+**Mark a bug** ("Khoanh bug"): the screen freezes, then you drag around the faulty area and write a note for it. Tap an area to edit or delete it. You can mark several areas, and each gets its own cropped image and coordinates in the report.
 
-Cả hai kiểu báo bug lưu vào `~/ios-remote-simulator/bug-reports` (hoặc `bug-reports/` cạnh mã nguồn khi chạy `./start.sh`): `report.md`, ảnh đã khoanh, log 2 phút gần nhất và file crash trong 15 phút gần nhất nếu có.
+Both kinds of bug report are saved to `~/ios-remote-simulator/bug-reports` (or `bug-reports/` next to the source code when you run `./start.sh`). A report holds `report.md`, the marked-up image, the last 2 minutes of log, and any crash files from the last 15 minutes.
 
-## Cho agent đọc bug (MCP)
+## Let an agent read the bugs (MCP)
 
-Hai công cụ, chỉ đọc: `list_bugs` (danh sách, lọc được theo app) và `get_bug` (báo cáo, ảnh từng vùng, ảnh toàn màn hình, cuối log).
+There are two read-only tools: `list_bugs` (the list, which can be filtered by app) and `get_bug` (the report, an image of each area, the full screenshot and the end of the log).
 
-Trên cùng máy Mac, server không cần đang chạy:
+On the same Mac, without the server running:
 
 ```sh
 claude mcp add --scope user ios-bugs -- ios-remote-simulator mcp
 ```
 
-Khi server đang chạy, MCP cũng có ở `/mcp` qua HTTP với cùng token, ví dụ:
+While the server is running, MCP is also available over HTTP at `/mcp` with the same token, for example:
 
 ```sh
 claude mcp add --transport http ios-bugs http://127.0.0.1:7444/mcp --header "Authorization: Bearer $(cat ~/.config/ios-remote-simulator/token)"
 ```
 
-Token này cho toàn quyền điều khiển simulator, chỉ đưa cho agent bạn tin.
+This token gives full control of the simulators, so only give it to an agent you trust.
 
-## Tuỳ chọn của server
+## Server options
 
-- `--no-tunnel`: chỉ dùng trong Wi-Fi.
-- `--public-origin https://sim.example.com`: dùng tunnel riêng có địa chỉ cố định, trỏ về `http://127.0.0.1:7444`.
-- `--mailbox https://ntfy.example.com`: dùng server ntfy riêng cho hộp thư, để rỗng (`--mailbox ""`) thì tắt.
-- `--max-bitrate 8`: giới hạn Mbps của hình.
-- `--device <udid>`: bật sẵn một simulator khi chạy. Cũng có thể bật từ danh sách trong app.
-- `--reset-token`: đổi token, mọi điện thoại phải ghép nối lại.
+- `--no-tunnel`: Wi-Fi only.
+- `--public-origin https://sim.example.com`: use your own tunnel with a fixed address, pointing to `http://127.0.0.1:7444`.
+- `--mailbox https://ntfy.example.com`: use your own ntfy server for the mailbox. Leave it empty (`--mailbox ""`) to turn the mailbox off.
+- `--max-bitrate 8`: limit the video to this many Mbps.
+- `--device <udid>`: boot a simulator at startup. You can also boot one from the list in the app.
+- `--reset-token`: change the token. Every phone then has to pair again.
 
-## Cần biết
+## Good to know
 
-- Mã QR cho toàn quyền điều khiển simulator, đừng chia sẻ. Token và khoá nằm ở `~/.config/ios-remote-simulator`.
-- `print()` không vào log hệ thống nên không hiện trong mục Log. Dùng `Logger` hoặc `NSLog`.
-- Vừa chuyển app thì mục log, CPU và báo bug có thể còn ghi app cũ trong vài giây, vì iOS báo chậm.
-- Số khung/s là ước lượng từ luồng hình, đứng yên thì về gần 0.
-- iPhone Duo không hiện trong danh sách.
-- CPU và RAM đo trên máy Mac, chỉ để so sánh tương đối, không thay cho số đo trên iPhone thật.
-- Mở Device Hub của Xcode 27 thì nút Home, khoá có thể không ăn, đôi khi cả cảm ứng, và chỉ gửi được chữ không dấu. App sẽ báo; bấm Sửa thì hết nhưng các app đang mở trong simulator bị đóng.
+- The QR code gives full control of the simulators, so do not share it. The token and key are kept in `~/.config/ios-remote-simulator`.
+- `print()` does not reach the system log, so it does not show up in the log tool. Use `Logger` or `NSLog`.
+- Right after you switch apps, the log, CPU and bug report may still refer to the previous app for a few seconds, because iOS reports the change late.
+- Frames per second is estimated from the video stream and drops to about 0 when nothing moves.
+- iPhone Duo is not listed.
+- CPU and RAM are measured on the Mac. Use them for comparison only, not in place of measurements on a real iPhone.
+- While Device Hub in Xcode 27 is open, the home and lock buttons may not respond, sometimes touch does not either, and only unaccented text can be sent. The app warns you. Tapping "Sửa" (Fix) solves it, but closes the apps open in the simulator.
 
-## Cấu trúc
+## Structure
 
-- `server/ios_remote_simulator/host.py`: cổng vào có xác thực (TLS trong LAN, Cloudflare tunnel từ xa), log, báo bug, CPU/RAM.
-- `server/ios_remote_simulator/mcp_server.py`: MCP cho agent đọc bug.
-- Baguette 0.6.2: lấy hình H.264 và gửi cảm ứng. Đã ghim phiên bản vì nó dùng API riêng của Apple; sau khi cập nhật Xcode hãy thử lại.
-- `app/`: app SwiftUI, dự án sinh từ `project.yml`.
+- `server/ios_remote_simulator/host.py`: authenticated entry point (TLS on the LAN, Cloudflare tunnel for remote access), log, bug reports, CPU and RAM.
+- `server/ios_remote_simulator/mcp_server.py`: MCP server for agents to read bugs.
+- Baguette 0.6.2: captures H.264 video and sends touches. The version is pinned because it uses private Apple APIs, so test again after updating Xcode.
+- `app/`: the SwiftUI app. Its project is generated from `project.yml`.
 
-## Giấy phép
+## License
 
-[MIT](LICENSE). Baguette (Apache-2.0) được tải riêng khi chạy lần đầu, không nằm trong mã nguồn này.
+[MIT](LICENSE). Baguette (Apache-2.0) is downloaded separately on the first run and is not part of this source code.
